@@ -1,0 +1,50 @@
+{
+  "schema": "pew.entity/v1",
+  "as_of": "2026-12-29",
+  "id": "schedule-2-denel",
+  "profile": {
+    "name": "DENEL",
+    "short_name": "Denel",
+    "type_or_schedule": "PFMA Schedule 2 (Major Public Entity)",
+    "schedule_item_number": 7,
+    "parent_department": "Department of Defence (2026 Estimates of National Expenditure, Vote 23: Defence, includes management of Denel)",
+    "parent_department_source_url": "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=503",
+    "website": "https://www.denel.co.za",
+    "annual_report_url": null,
+    "source_url": "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=1",
+    "release": "initial"
+  },
+  "status_notes": [],
+  "mandate": {
+    "text": null,
+    "label": null,
+    "source_url": null
+  },
+  "finances_and_guarantees": [],
+  "audit_outcomes": [
+    {
+      "fy": "2024-25",
+      "auditor": "Reported by the Auditor-General",
+      "opinion": "Adverse with findings (group)",
+      "label": "Proven",
+      "source_url": "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=155",
+      "source_locator": "AGSA PFMA general report 2024-25, PDF page 155 (printed page 151), audit outcomes of state-owned enterprises. Denel (group): adverse with findings"
+    },
+    {
+      "fy": "2024-25",
+      "auditor": "Reported by the Auditor-General",
+      "opinion": "Disclaimed with findings",
+      "label": "Proven",
+      "source_url": "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=37",
+      "source_locator": "AGSA PFMA general report 2024-25, PDF page 37 (printed page 33), outcomes of audits finalised by 28 February 2026. This later listing differs from the adverse with findings outcome on the state-owned enterprise chart.",
+      "submission_status": "Delays encountered during the audit process; listed among audits finalised by 28 February 2026."
+    }
+  ],
+  "tenders": [],
+  "budgets": [],
+  "oversight": [],
+  "siu_proclamations": [],
+  "zondo_findings": [],
+  "operating_kpis": [],
+  "entity_response": []
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "pew.entity/v1",
+  "as_of": "2026-12-29",
+  "id": "schedule-3a-national-student-financial-aid-scheme",
+  "profile": {
+    "name": "National Student Financial Aid Scheme",
+    "short_name": "NSFAS",
+    "type_or_schedule": "PFMA Schedule 3A (National Public Entity)",
+    "schedule_item_number": 93,
+    "parent_department": "Department of Higher Education (entity section in the 2026 Estimates of National Expenditure, Vote 17)",
+    "parent_department_source_url": "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=378",
+    "website": "https://nsfas.org.za",
+    "annual_report_url": null,
+    "source_url": "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=4",
+    "release": "initial"
+  },
+  "status_notes": [],
+  "mandate": {
+    "text": null,
+    "label": null,
+    "source_url": null
+  },
+  "finances_and_guarantees": [],
+  "audit_outcomes": [
+    {
+      "fy": "2024-25",
+      "auditor": "Reported by the Auditor-General",
+      "opinion": "Disclaimed audit opinion",
+      "label": "Proven",
+      "source_url": "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=143",
+      "source_locator": "AGSA PFMA general report 2024-25, PDF page 143 (printed page 139): the National Student Financial Aid Scheme regressed to a disclaimed audit opinion after the audit was subsequently finalised",
+      "submission_status": "Outstanding at the report cut-off because of late submission of financial statements; subsequently finalised."
+    }
+  ],
+  "tenders": [],
+  "budgets": [],
+  "oversight": [],
+  "siu_proclamations": [],
+  "zondo_findings": [],
+  "operating_kpis": [],
+  "entity_response": []
+}

@@ -1,0 +1,57 @@
+{
+  "schema": "pew.entity/v1",
+  "as_of": "2026-12-29",
+  "id": "schedule-2-south-african-express-pty-limited",
+  "profile": {
+    "name": "South African Express (Pty) Limited",
+    "short_name": "SA Express",
+    "type_or_schedule": "PFMA Schedule 2 (Major Public Entity)",
+    "schedule_item_number": 18,
+    "parent_department": null,
+    "parent_department_source_url": null,
+    "website": null,
+    "annual_report_url": null,
+    "source_url": "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=2",
+    "release": "initial"
+  },
+  "status_notes": [
+    {
+      "claim": "A briefing presented to the Select Committee on Public Petitions and Executive Undertakings on 24 February 2026 is headed 'SA Express SOC Ltd (In Liquidation)' and 'Status: First & Final Liquidation and Distribution Account Lodged'. It gives the Master's reference G316/2020 and the date of provisional liquidation as 28 April 2020, and says the estate is substantially administered.",
+      "label": "Proven",
+      "source_url": "https://pmg.org.za/files/260224SA_Express_Select_Committee_Briefing1.pdf",
+      "source_locator": "slides 1-3 and 10"
+    },
+    {
+      "claim": "Parliament reported that the committee met on 24 February 2026 with the South African Human Rights Commission, business rescue practitioners and liquidators to examine the impact of the airline's liquidation.",
+      "label": "Proven",
+      "source_url": "https://www.parliament.gov.za/press-releases/media-statement-petitions-committee-concerned-former-sa-express-directors-have-faced-no-consequences-collapse-airline",
+      "source_locator": "media statement, 24 February 2026"
+    },
+    {
+      "claim": "The Auditor-General describes South African Express as having been liquidated.",
+      "label": "Proven",
+      "source_url": "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=152",
+      "source_locator": "PFMA general report 2024-25, PDF page 152 (printed page 148)"
+    },
+    {
+      "claim": "Court order for the liquidation: not found.",
+      "label": null,
+      "source_url": null,
+      "source_locator": null
+    }
+  ],
+  "mandate": {
+    "text": null,
+    "label": null,
+    "source_url": null
+  },
+  "finances_and_guarantees": [],
+  "audit_outcomes": [],
+  "tenders": [],
+  "budgets": [],
+  "oversight": [],
+  "siu_proclamations": [],
+  "zondo_findings": [],
+  "operating_kpis": [],
+  "entity_response": []
+}

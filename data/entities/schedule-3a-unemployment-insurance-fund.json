@@ -1,0 +1,41 @@
+{
+  "schema": "pew.entity/v1",
+  "as_of": "2026-12-29",
+  "id": "schedule-3a-unemployment-insurance-fund",
+  "profile": {
+    "name": "Unemployment Insurance Fund",
+    "short_name": "UIF",
+    "type_or_schedule": "PFMA Schedule 3A (National Public Entity)",
+    "schedule_item_number": 153,
+    "parent_department": "Department of Employment and Labour (entity section in the 2026 Estimates of National Expenditure, Vote 31)",
+    "parent_department_source_url": "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=686",
+    "website": "https://www.labour.gov.za",
+    "annual_report_url": null,
+    "source_url": "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=5",
+    "release": "initial"
+  },
+  "status_notes": [],
+  "mandate": {
+    "text": null,
+    "label": null,
+    "source_url": null
+  },
+  "finances_and_guarantees": [],
+  "audit_outcomes": [
+    {
+      "fy": "2024-25",
+      "auditor": "Reported by the Auditor-General",
+      "opinion": "Unqualified with findings (7 years)",
+      "label": "Proven",
+      "source_url": "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=142",
+      "source_locator": "AGSA PFMA general report 2024-25, PDF page 142 (printed page 138), audit outcomes of funds"
+    }
+  ],
+  "tenders": [],
+  "budgets": [],
+  "oversight": [],
+  "siu_proclamations": [],
+  "zondo_findings": [],
+  "operating_kpis": [],
+  "entity_response": []
+}

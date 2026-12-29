@@ -1,0 +1,45 @@
+{
+  "schema": "pew.entity/v1",
+  "as_of": "2026-12-29",
+  "id": "schedule-2-telkom-sa-limited",
+  "profile": {
+    "name": "Telkom SA Limited",
+    "short_name": "Telkom",
+    "type_or_schedule": "PFMA Schedule 2 (Major Public Entity)",
+    "schedule_item_number": 19,
+    "parent_department": null,
+    "parent_department_source_url": null,
+    "website": "https://www.telkom.co.za",
+    "annual_report_url": "https://group.telkom.co.za/documents/ir/financial-information/integrated-report-2026/Telkom_Integrated_Report_FY2026.pdf",
+    "source_url": "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=2",
+    "release": "initial"
+  },
+  "status_notes": [
+    {
+      "claim": "Telkom's shareholder analysis as at 31 March 2026 lists the Government of the Republic of South Africa with 207 038 059 shares (40.51%) and the Government Employees Pension Fund with 56 619 564 shares (11.08%). The Public Investment Corporation is not shown as a separate holder.",
+      "label": "Proven",
+      "source_url": "https://www.telkom-reports.co.za/reports/ar-2026/shareholder-analysis.php",
+      "source_locator": "Annexure A, beneficial shareholders of more than 2%"
+    },
+    {
+      "claim": "The Auditor-General describes Telkom as no longer majority-owned by government.",
+      "label": "Proven",
+      "source_url": "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=152",
+      "source_locator": "PFMA general report 2024-25, PDF page 152 (printed page 148)"
+    }
+  ],
+  "mandate": {
+    "text": null,
+    "label": null,
+    "source_url": null
+  },
+  "finances_and_guarantees": [],
+  "audit_outcomes": [],
+  "tenders": [],
+  "budgets": [],
+  "oversight": [],
+  "siu_proclamations": [],
+  "zondo_findings": [],
+  "operating_kpis": [],
+  "entity_response": []
+}

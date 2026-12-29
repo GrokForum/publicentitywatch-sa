@@ -1,0 +1,42 @@
+{
+  "schema": "pew.entity/v1",
+  "as_of": "2026-12-29",
+  "id": "schedule-3a-state-information-technology-agency-soc-ltd",
+  "profile": {
+    "name": "State Information Technology Agency SOC Ltd",
+    "short_name": "SITA",
+    "type_or_schedule": "PFMA Schedule 3A (National Public Entity)",
+    "schedule_item_number": 140,
+    "parent_department": "Department of Communications and Digital Technologies (entity section in the 2026 Estimates of National Expenditure, Vote 30)",
+    "parent_department_source_url": "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=656",
+    "website": "https://www.sita.co.za",
+    "annual_report_url": null,
+    "source_url": "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=5",
+    "release": "initial",
+    "website_archive_url": "https://web.archive.org/web/20261027120314/https://www.sita.co.za/"
+  },
+  "status_notes": [],
+  "mandate": {
+    "text": null,
+    "label": null,
+    "source_url": null
+  },
+  "finances_and_guarantees": [],
+  "audit_outcomes": [
+    {
+      "fy": "2024-25",
+      "auditor": "Reported by the Auditor-General",
+      "opinion": "Qualified audit opinion (improved in 2024-25)",
+      "label": "Proven",
+      "source_url": "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=41",
+      "source_locator": "AGSA PFMA general report 2024-25, PDF page 41 (printed page 37), auditees that received a qualified audit opinion"
+    }
+  ],
+  "tenders": [],
+  "budgets": [],
+  "oversight": [],
+  "siu_proclamations": [],
+  "zondo_findings": [],
+  "operating_kpis": [],
+  "entity_response": []
+}
