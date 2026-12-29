@@ -7,12 +7,13 @@
     "short_name": "RAF",
     "type_or_schedule": "PFMA Schedule 3A (National Public Entity)",
     "schedule_item_number": 112,
-    "parent_department": null,
-    "parent_department_source_url": null,
+    "parent_department": "Department of Transport (entity section in the 2026 Estimates of National Expenditure, Vote 40)",
+    "parent_department_source_url": "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=1014",
     "website": "https://www.raf.co.za",
     "annual_report_url": null,
     "source_url": "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=5",
-    "tier": "wave1"
+    "release": "initial",
+    "website_archive_note": "No archived copy from 2024 or later was confirmed. The closest archived copy reported by the Internet Archive is from 21 February 2009 and is not used as a current fallback."
   },
   "status_notes": [],
   "mandate": {
@@ -21,7 +22,17 @@
     "source_url": null
   },
   "finances_and_guarantees": [],
-  "audit_outcomes": [],
+  "audit_outcomes": [
+    {
+      "fy": "2024-25",
+      "auditor": "Reported by the Auditor-General",
+      "opinion": "Adverse audit opinion",
+      "label": "Proven",
+      "source_url": "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=143",
+      "source_locator": "AGSA PFMA general report 2024-25, PDF page 143 (printed page 139): the Road Accident Fund again received an adverse audit opinion after the audit was subsequently finalised",
+      "submission_status": "Outstanding at the report cut-off because of delays encountered during the audit process; subsequently finalised."
+    }
+  ],
   "tenders": [],
   "budgets": [],
   "oversight": [],

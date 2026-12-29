@@ -1,0 +1,116 @@
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "pipeline"))
+import build_site  # noqa: E402
+import popia_gate  # noqa: E402
+import site_gate  # noqa: E402
+
+LOWER_NAME = "thandeka " + "mokoena-test"
+CAP_NAME = "Thandeka " + "Mokoena"
+INITIALS = "T. " + "Mokoena"
+PARTICLE = "van der " + "mokoena"
+HYPHEN = "mokoena" + "-" + "test"
+URL_NAME = "https://example.org/people/" + "thandeka-mokoena"
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):
+    out = tmp_path_factory.mktemp("review") / "site"
+    build_site.build(out)
+    return out
+
+
+@pytest.fixture
+def site(built, tmp_path):
+    out = tmp_path / "site"
+    shutil.copytree(built, out)
+    return out
+
+
+def copy_repo(tmp_path):
+    root = tmp_path / "repo"
+    shutil.copytree(ROOT / "data", root / "data")
+    shutil.copytree(ROOT / "pipeline", root / "pipeline", ignore=shutil.ignore_patterns("__pycache__"))
+    for name in ("LICENSE", "LICENSE-DATA"):
+        shutil.copyfile(ROOT / name, root / name)
+    return root
+
+
+def put_data_value(root, value):
+    p = root / "data" / "entities" / "schedule-2-eskom.json"
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    doc["status_notes"] = list(doc.get("status_notes") or []) + [{"claim": value}]
+    p.write_text(json.dumps(doc), encoding="utf-8")
+
+
+@pytest.mark.parametrize("value", [LOWER_NAME, CAP_NAME, INITIALS, PARTICLE, HYPHEN, URL_NAME])
+def test_name_forms_fail_data_check_and_build(tmp_path, value):
+    root = copy_repo(tmp_path)
+    put_data_value(root, "reported by " + value)
+    errors = popia_gate.check_data(root / "data")
+    assert errors, value
+    out = tmp_path / "output"
+    result = subprocess.run([sys.executable, str(root / "pipeline" / "build_site.py"), str(out)], capture_output=True, text=True)
+    assert result.returncode != 0
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("fragment", [
+    "<p>reported by " + LOWER_NAME + "</p>",
+    "<p>" + INITIALS + " signed the report.</p>",
+    "<p>" + PARTICLE + " signed the report.</p>",
+    "<p>" + HYPHEN + "</p>",
+    '<a href="' + URL_NAME + '">source</a>',
+    '<a href="/people/' + "thandeka-mokoena" + '/">source</a>',
+])
+def test_name_forms_fail_site_check(site, fragment):
+    assert popia_gate.check_site(site) == []
+    p = site / "index.html"
+    t = p.read_text(encoding="utf-8")
+    p.write_text(t.replace("</main>", fragment + "</main>", 1), encoding="utf-8")
+    assert popia_gate.check_site(site)
+
+
+@pytest.mark.parametrize("word", ["wa" + "ve", "Wa" + "ve 1", "pi" + "lot", "sl" + "ice", "ph" + "ase", "wa" + "ve1"])
+def test_stage_words_fail_site_data_and_repo(site, tmp_path, word):
+    p = site / "index.html"
+    t = p.read_text(encoding="utf-8")
+    p.write_text(t.replace("</main>", "<p>" + word + "</p></main>", 1), encoding="utf-8")
+    assert any("build-stage" in e for e in popia_gate.check_site(site))
+
+    root = copy_repo(tmp_path)
+    put_data_value(root, word)
+    assert any("build-stage" in e for e in popia_gate.check_data(root / "data"))
+    note = root / "STATUS.md"
+    note.write_text(word + "\n", encoding="utf-8")
+    assert any("build-stage" in e for e in popia_gate.check_repo(root))
+    shutil.copyfile(ROOT / "data" / "entities" / "schedule-2-eskom.json", root / "data" / "entities" / "schedule-2-eskom.json")
+    changes = root / "changes"
+    changes.mkdir()
+    (changes / "note.md").write_text(word + "\n", encoding="utf-8")
+    note.write_text("Recorded.\n", encoding="utf-8")
+    assert popia_gate.check_repo(root) == []
+
+
+def test_robots_requires_exact_disallow(site):
+    assert site_gate.check(site) == []
+    robots = site / "robots.txt"
+    robots.write_text("User-agent: *\nDisallow:\n", encoding="utf-8")
+    assert any("robots.txt" in e for e in site_gate.check(site))
+    robots.write_text("User-agent: *\nDisallow: /\nAllow: /\n", encoding="utf-8")
+    assert any("robots.txt" in e for e in site_gate.check(site))
+    robots.write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
+    assert site_gate.check(site) == []
+
+
+def test_robots_check_cannot_be_skipped(site, monkeypatch):
+    robots = site / "robots.txt"
+    robots.write_text("User-agent: *\nDisallow:\n", encoding="utf-8")
+    assert any("robots.txt" in e for e in site_gate.check(site))

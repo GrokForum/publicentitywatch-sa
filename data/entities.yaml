@@ -1,4 +1,4 @@
-# Wave 1 entity register: PublicEntityWatch
+# Entity register: PublicEntityWatch
 # Schedule listings checked against the National Treasury list 'Public institutions listed in PFMA Schedules 1, 2, 3A, 3B, 3C and 3D as at 21 November 2025'.
 schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf"
 schedule_source_sha256: "c0580a3841b37de866cc6a294383c27c8f6738a2f9441c6b2814c9fead38a4a0"
@@ -8,7 +8,7 @@ entities:
   - id: "schedule-2-air-traffic-and-navigation-services-company"
     full_name: "Air Traffic and Navigation Services Company"
     acronym: "ATNS"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 1
@@ -24,7 +24,7 @@ entities:
   - id: "schedule-2-airports-company"
     full_name: "Airports Company"
     acronym: "ACSA"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 2
@@ -40,7 +40,7 @@ entities:
   - id: "schedule-2-alexkor-limited"
     full_name: "Alexkor Limited"
     acronym: "Alexkor"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 3
@@ -56,7 +56,7 @@ entities:
   - id: "schedule-2-armaments-corporation-of-south-africa"
     full_name: "Armaments Corporation of South Africa"
     acronym: "Armscor"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 4
@@ -72,7 +72,7 @@ entities:
   - id: "schedule-2-broadband-infrastructure-company-pty-ltd"
     full_name: "Broadband Infrastructure Company (Pty) Ltd"
     acronym: "Broadband Infraco"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 5
@@ -88,7 +88,7 @@ entities:
   - id: "schedule-2-cef-pty-ltd"
     full_name: "CEF (Pty) Ltd"
     acronym: "CEF"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 6
@@ -104,7 +104,7 @@ entities:
   - id: "schedule-2-denel"
     full_name: "DENEL"
     acronym: "Denel"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 7
@@ -120,7 +120,7 @@ entities:
   - id: "schedule-2-development-bank-of-southern-africa"
     full_name: "Development Bank of Southern Africa"
     acronym: "DBSA"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 8
@@ -136,7 +136,7 @@ entities:
   - id: "schedule-2-eskom"
     full_name: "ESKOM"
     acronym: "Eskom"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 9
@@ -152,7 +152,7 @@ entities:
   - id: "schedule-2-independent-development-trust"
     full_name: "Independent Development Trust"
     acronym: "IDT"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 10
@@ -168,7 +168,7 @@ entities:
   - id: "schedule-2-industrial-development-corporation-of-south-afri"
     full_name: "Industrial Development Corporation of South Africa Limited"
     acronym: "IDC"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 11
@@ -184,7 +184,7 @@ entities:
   - id: "schedule-2-land-and-agricultural-bank-of-south-africa"
     full_name: "Land and Agricultural Bank of South Africa"
     acronym: "Land Bank"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 12
@@ -200,7 +200,7 @@ entities:
   - id: "schedule-2-sa-broadcasting-corporation-limited"
     full_name: "SA Broadcasting Corporation Limited"
     acronym: "SABC"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 13
@@ -216,7 +216,7 @@ entities:
   - id: "schedule-2-sa-forestry-company-limited"
     full_name: "SA Forestry Company Limited"
     acronym: "SAFCOL"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 14
@@ -232,7 +232,7 @@ entities:
   - id: "schedule-2-sa-nuclear-energy-corporation"
     full_name: "SA Nuclear Energy Corporation"
     acronym: "Necsa"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 15
@@ -248,7 +248,7 @@ entities:
   - id: "schedule-2-sa-post-office-limited"
     full_name: "SA Post Office Limited"
     acronym: "SAPO"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 16
@@ -264,7 +264,7 @@ entities:
   - id: "schedule-2-south-african-airways-limited"
     full_name: "South African Airways Limited"
     acronym: "SAA"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 17
@@ -280,7 +280,7 @@ entities:
   - id: "schedule-2-south-african-express-pty-limited"
     full_name: "South African Express (Pty) Limited"
     acronym: "SA Express"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 18
@@ -312,7 +312,7 @@ entities:
   - id: "schedule-2-telkom-sa-limited"
     full_name: "Telkom SA Limited"
     acronym: "Telkom"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 19
@@ -336,7 +336,7 @@ entities:
   - id: "schedule-2-trans-caledon-tunnel-authority"
     full_name: "Trans-Caledon Tunnel Authority"
     acronym: "TCTA"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 20
@@ -352,7 +352,7 @@ entities:
   - id: "schedule-2-transnet-limited"
     full_name: "Transnet Limited"
     acronym: "Transnet"
-    wave1_group: "PFMA Schedule 2"
+    release_group: "PFMA Schedule 2"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 21
@@ -368,7 +368,7 @@ entities:
   - id: "schedule-3b-passenger-rail-agency-of-south-africa"
     full_name: "Passenger Rail Agency of South Africa"
     acronym: "PRASA"
-    wave1_group: "added critical national entity"
+    release_group: "added critical national entity"
     pfma_schedule: "3B"
     pfma_schedule_label: "PFMA Schedule 3B (National Government Business Enterprise)"
     schedule_item_number: 9
@@ -384,7 +384,7 @@ entities:
   - id: "schedule-3a-the-south-african-national-roads-agency-soc-ltd"
     full_name: "The South African National Roads Agency SOC Ltd"
     acronym: "SANRAL"
-    wave1_group: "added critical national entity"
+    release_group: "added critical national entity"
     pfma_schedule: "3A"
     pfma_schedule_label: "PFMA Schedule 3A (National Public Entity)"
     schedule_item_number: 146
@@ -400,7 +400,7 @@ entities:
   - id: "schedule-3a-road-accident-fund"
     full_name: "Road Accident Fund"
     acronym: "RAF"
-    wave1_group: "added critical national entity"
+    release_group: "added critical national entity"
     pfma_schedule: "3A"
     pfma_schedule_label: "PFMA Schedule 3A (National Public Entity)"
     schedule_item_number: 112
@@ -416,7 +416,7 @@ entities:
   - id: "schedule-3a-national-student-financial-aid-scheme"
     full_name: "National Student Financial Aid Scheme"
     acronym: "NSFAS"
-    wave1_group: "added critical national entity"
+    release_group: "added critical national entity"
     pfma_schedule: "3A"
     pfma_schedule_label: "PFMA Schedule 3A (National Public Entity)"
     schedule_item_number: 93
@@ -432,7 +432,7 @@ entities:
   - id: "schedule-3a-unemployment-insurance-fund"
     full_name: "Unemployment Insurance Fund"
     acronym: "UIF"
-    wave1_group: "added critical national entity"
+    release_group: "added critical national entity"
     pfma_schedule: "3A"
     pfma_schedule_label: "PFMA Schedule 3A (National Public Entity)"
     schedule_item_number: 153
@@ -448,7 +448,7 @@ entities:
   - id: "schedule-3a-state-information-technology-agency-soc-ltd"
     full_name: "State Information Technology Agency SOC Ltd"
     acronym: "SITA"
-    wave1_group: "added critical national entity"
+    release_group: "added critical national entity"
     pfma_schedule: "3A"
     pfma_schedule_label: "PFMA Schedule 3A (National Public Entity)"
     schedule_item_number: 140

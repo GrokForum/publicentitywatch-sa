@@ -10,6 +10,7 @@ Fails closed. Findings name the file and the kind of problem, never the
 personal value itself.
 """
 import hashlib
+import hmac
 import html
 import json
 import re
@@ -22,6 +23,7 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SITE = ROOT / "build" / "site"
 BANNED_FILE = Path(__file__).resolve().parent / "banned_terms.sha256"
+SALT_FILE = Path(__file__).resolve().parent / "banned_terms.salt"
 VOCAB_FILE = Path(__file__).resolve().parent / "public_vocabulary.txt"
 HOLDERS_FILE = "public-office-holders.json"
 PRIVACY_EMAIL = "privacy@grokforum.site"
@@ -35,7 +37,8 @@ SITE_CONFIG = (
     "exclude:\n"
     + "".join(f"  - {name}\n" for name in EXCLUDED_REPO_FILES)
 )
-TEXT_SUFFIXES = {".html", ".css", ".txt", ".json", ".xml"}
+TEXT_SUFFIXES = {".html", ".css", ".txt", ".json", ".xml", ".md"}
+SERVED_MARKDOWN = {"COMMERCIAL.md"}
 INLINE = {"a", "abbr", "b", "strong", "em", "i", "q", "span", "small", "code", "sup", "sub", "u", "mark"}
 
 SHA_RE = re.compile(r"(?<![0-9A-Za-z])[0-9a-f]{64}(?![0-9A-Za-z])")
@@ -80,6 +83,12 @@ PATTERNS = [
         r"|drafting\s+notes?|internal\s+(?:note|dialogue|discussion)s?|pending\s+review|PASS_WITH_CONCERNS"
         r"|CHANGES_REQUESTED|must-fix|RFC-[A-Z0-9]+|CHG-[A-Z0-9]+|TODO|FIXME|sub-?agents?|orchestrator)\b", re.I)),
 ]
+STAGE_RE = re.compile(r"(?<![A-Za-z])(?:" + "|".join(["wa" + "ve", "pi" + "lot", "sl" + "ice", "ph" + "ase"]) + r")\w*", re.I)
+WORD_RE = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*")
+INITIAL_RE = re.compile(r"\b[A-Za-z]\.\s*[A-Za-z][A-Za-z'’-]+")
+PARTICLE_RE = re.compile(r"\b(?:van der|van den|van de|de la|du|de|van)\s+[A-Za-z][A-Za-z'’-]+", re.I)
+LOWER_HONORIFIC_RE = re.compile(r"\b(?:mr|mrs|ms|miss|mx|dr|prof|adv)\.?\s+[a-z][a-z'’-]+")
+
 EMAIL_RE = re.compile(
     r"(?<![A-Za-z0-9._%+\-])[A-Za-z0-9._%+\-]+\s*(?:@|\(at\)|\[at\])\s*[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", re.I)
 HONORIFIC_RE = re.compile(
@@ -98,6 +107,20 @@ def decode(text):
             break
         cur = nxt
     return cur
+
+
+def load_salt(path=None):
+    path = Path(path or SALT_FILE)
+    if not path.is_file():
+        raise FileNotFoundError("banned-terms salt missing")
+    salt = path.read_text(encoding="utf-8").strip()
+    if not salt:
+        raise ValueError("banned-terms salt empty")
+    return salt
+
+
+def term_digest(term, salt):
+    return hmac.new(salt.encode(), term.encode(), hashlib.sha256).hexdigest()
 
 
 def load_banned(path=None):
@@ -119,7 +142,7 @@ def load_banned(path=None):
 
 def load_vocab(path=None):
     path = Path(path or VOCAB_FILE)
-    words = {l.strip() for l in path.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
+    words = {l.strip().casefold() for l in path.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
     if not words:
         raise ValueError("public vocabulary empty")
     return words
@@ -217,8 +240,11 @@ def scan_text(text, where, banned, vocab=None, holders=(), page_context="", allo
         add("phone-number pattern")
     tokens = re.findall(r"[a-z0-9]+", low)
     grams = set(tokens) | {f"{a} {b}" for a, b in zip(tokens, tokens[1:])}
-    if any(hashlib.sha256(g.encode()).hexdigest() in banned for g in grams):
+    salt = load_salt()
+    if any(term_digest(g, salt) in banned for g in grams):
         add("internal name")
+    if STAGE_RE.search(t):
+        add("internal build-stage wording")
 
     if not names:
         return out
@@ -234,10 +260,59 @@ def scan_text(text, where, banned, vocab=None, holders=(), page_context="", allo
     if HONORIFIC_RE.search(visible):
         add("titled person named outside a public role")
     if vocab is not None:
-        unknown = [w for w in capitalised(visible) if w not in vocab]
+        unknown = [w for w in capitalised(visible) if w.casefold() not in vocab]
         if unknown:
             add("unlisted capitalised word (possible personal name outside a public role)")
+        if unapproved_words(visible, vocab):
+            add("unlisted word (possible personal name outside a public role)")
+        if INITIAL_RE.search(visible) and initials_unapproved(visible, vocab):
+            add("initials with a possible personal name")
+        if PARTICLE_RE.search(visible) and particles_unapproved(visible, vocab):
+            add("name particle with a possible personal name")
+        if LOWER_HONORIFIC_RE.search(visible):
+            add("titled person named outside a public role")
+        for url in URL_RE.findall(t):
+            if url_path_unapproved(url, vocab):
+                add("unlisted word in a URL path (possible personal name)")
     return out
+
+
+def word_ok(word, vocab):
+    w = word.casefold().strip("-'’")
+    if len(w) <= 1 or w in vocab:
+        return True
+    parts = re.split(r"[-'’]", w)
+    return all(len(part) <= 1 or part in vocab for part in parts)
+
+
+def unapproved_words(text, vocab):
+    return [m.group(0) for m in WORD_RE.finditer(text) if not word_ok(m.group(0), vocab)]
+
+
+def initials_unapproved(text, vocab):
+    for m in INITIAL_RE.finditer(text):
+        tail = re.findall(r"[A-Za-z][A-Za-z'’-]+", m.group(0))
+        if tail and not word_ok(tail[-1], vocab):
+            return True
+    return False
+
+
+def particles_unapproved(text, vocab):
+    for m in PARTICLE_RE.finditer(text):
+        tail = m.group(0).split()[-1]
+        if not word_ok(tail, vocab):
+            return True
+    return False
+
+
+def url_path_unapproved(url, vocab):
+    from urllib.parse import urlsplit
+    try:
+        parts = urlsplit(url.rstrip(").,;"))
+    except ValueError:
+        return True
+    path = unquote(parts.path + " " + parts.fragment)
+    return bool(unapproved_words(path, vocab))
 
 
 def site_repo_exclusions(site):
@@ -306,6 +381,9 @@ def check_site(site=DEFAULT_SITE, site_repo=False):
             if err:
                 errors.append(err)
             continue
+        if p.suffix.lower() == ".md" and not (site_repo and rel in SERVED_MARKDOWN):
+            errors.append(f"{rel}: unexpected file type (fails closed)")
+            continue
         if p.suffix.lower() not in TEXT_SUFFIXES:
             errors.append(f"{rel}: unexpected file type (fails closed)")
             continue
@@ -324,7 +402,7 @@ def check_site(site=DEFAULT_SITE, site_repo=False):
                 errors += scan_text(seg, f"{rel} [block {i + 1}]", banned, vocab, holders, context)
             for a in parser.attrs:
                 errors += scan_text(a, f"{rel} [attribute or comment]", banned, vocab, holders, context,
-                                    names=not bool(URL_RE.fullmatch(a)) and not a.startswith(("/", "#", "mailto:")))
+                                    names=not a.lower().startswith("mailto:"))
             # Catch values split across block boundaries as well.
             for e in scan_text(" ".join(parser.segments), rel, banned, None, (), context, names=False):
                 seen = {x.split(": ", 1)[-1] for x in errors if x.startswith(rel + " [") or x.startswith(rel + ":")}
@@ -339,7 +417,7 @@ def check_site(site=DEFAULT_SITE, site_repo=False):
                     continue
                 for s in walk(doc):
                     errors += scan_text(s, rel, banned, vocab, holders, decode(text),
-                                        names=not bool(URL_RE.fullmatch(s)) and not s.startswith("/"))
+                                        names=True)
             else:
                 errors += scan_text(text, rel, banned, vocab, holders, decode(text), names=p.suffix.lower() != ".css")
     return list(dict.fromkeys(errors))
@@ -364,7 +442,7 @@ def check_data(data_dir=None):
     if not data_dir.is_dir():
         return ["data directory missing (fails closed)"]
     try:
-        banned, holders = load_banned(), load_holders(data_dir / HOLDERS_FILE)
+        banned, vocab, holders = load_banned(), load_vocab(), load_holders(data_dir / HOLDERS_FILE)
     except (OSError, ValueError) as exc:
         return [f"POPIA gate configuration unusable: {exc.__class__.__name__} (fails closed)"]
     files = sorted(p for p in data_dir.rglob("*") if p.is_file())
@@ -388,15 +466,45 @@ def check_data(data_dir=None):
             continue
         context = decode(text)
         for s in parts:
-            # Only the unpublished reuse manifest may record local locations of sibling exports.
-            if rel == "reuse-manifest.json":
-                errors += scan_text(s, f"data/{rel}", banned, None, (), context, allow_local_paths=True, names=False)
-                continue
             # The holder register itself necessarily lists names and roles in separate fields.
             is_holder_list = rel == HOLDERS_FILE
-            errors += scan_text(s, f"data/{rel}", banned, None, holders, context,
+            errors += scan_text(s, f"data/{rel}", banned, vocab, holders, context,
                                 names=not is_holder_list)
     return list(dict.fromkeys(errors))
+
+
+
+SKIP_REPO_DIRS = {".git", "build", "changes", "__pycache__", ".pytest_cache", ".venv"}
+REPO_TEXT = {".md", ".txt", ".json", ".yaml", ".yml", ".py", ".html", ".css", ".ini", ".salt", ".sha256"}
+
+
+def check_repo(repo=None):
+    """Check repository files outside changes/ for internal build-stage wording."""
+    repo = Path(repo or ROOT)
+    if not repo.is_dir():
+        return ["repository directory missing (fails closed)"]
+    errors = []
+    files = []
+    for path in sorted(repo.rglob("*")):
+        rel = path.relative_to(repo)
+        if any(part in SKIP_REPO_DIRS for part in rel.parts):
+            continue
+        if path.is_file():
+            files.append(path)
+    if not files:
+        return ["no repository files (fails closed)"]
+    for path in files:
+        rel = path.relative_to(repo).as_posix()
+        if path.suffix.lower() not in REPO_TEXT and path.name not in {"LICENSE", "LICENSE-DATA", "DATA-LICENSE"}:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            errors.append(f"{rel}: unreadable file (fails closed)")
+            continue
+        if STAGE_RE.search(decode(text)):
+            errors.append(f"{rel}: internal build-stage wording")
+    return errors
 
 
 def main(argv):
@@ -405,6 +513,8 @@ def main(argv):
         errors = check_data(args[1] if len(args) > 1 else None)
     elif args and args[0] == "--site-repo" and len(args) == 2:
         errors = check_site(args[1], site_repo=True)
+    elif args and args[0] == "--repo":
+        errors = check_repo(args[1] if len(args) > 1 else None)
     elif len(args) <= 1 and not (args and args[0].startswith("--")):
         errors = check_site(args[0] if args else DEFAULT_SITE)
     else:

@@ -14,7 +14,7 @@
     "annual_report_url": "https://www.eskom.co.za/wp-content/uploads/2026/09/Eskom-integrated-report-August-2026.pdf",
     "annual_report_note": "Integrated report for the year ended 31 March 2026; annual financial statements for the same year: https://www.eskom.co.za/wp-content/uploads/2026/09/Eskom-annual-financial-statements-2026-August.pdf",
     "source_url": "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=1",
-    "tier": "wave1-pilot"
+    "release": "initial"
   },
   "status_notes": [],
   "mandate": {
@@ -65,7 +65,7 @@
       "source_locator": "Budget Review 2026, Chapter 8, PDF page 5 (printed page 81)"
     },
     {
-      "fy": "arrangement as at February 2026",
+      "fy": "debt-relief arrangement",
       "metric": "Eskom debt-relief arrangement",
       "value": "R230 billion in total, down from the initial R254 billion; R140 billion disbursed to date; a further R80 billion to be disbursed by March 2026 and R10 billion in 2028/29",
       "label": "Proven",

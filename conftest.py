@@ -12,7 +12,9 @@ import popia_gate  # noqa: E402
 
 
 def pytest_sessionstart(session):
-    errors = popia_gate.check_data()
+    errors = popia_gate.check_repo()
+    if not errors:
+        errors = popia_gate.check_data()
     if not errors:
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "site"

@@ -31,7 +31,7 @@ def test_gate_passes_on_clean_build(site):
     assert site_gate.check(site) == []
 
 
-def test_wave1_has_27_entities_21_schedule_2(site):
+def test_release_has_27_entities_21_schedule_2(site):
     ents = entities()
     assert len(ents) == 27
     assert sum(1 for d in ents if d["profile"]["type_or_schedule"].startswith("PFMA Schedule 2")) == 21
@@ -76,14 +76,14 @@ def test_every_page_has_all_sections(site):
             assert f'id="{i}"' in t, (p, i)
 
 
-def test_unfilled_pilot_sections_show_not_found(site):
+def test_unfilled_eskom_sections_show_not_found(site):
     t = (site / "entities" / "schedule-2-eskom" / "index.html").read_text(encoding="utf-8")
     for i in ["oversight", "siu_proclamations", "zondo_findings"]:
         seg = t.split(f'id="{i}"', 1)[1][:200]
         assert "not found" in seg
 
 
-def test_pilot_figures_present_with_sources(site):
+def test_eskom_figures_present_with_sources(site):
     t = (site / "entities" / "schedule-2-eskom" / "index.html").read_text(encoding="utf-8")
     for s in ["R340.9 billion", "R230 billion", "R352.6 billion", "Qualified with findings (9 years)", "Qualified opinion"]:
         assert s in t

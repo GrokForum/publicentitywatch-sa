@@ -202,6 +202,18 @@ def section_html(d, key, title):
     return h + f"<table><thead>{head}</thead><tbody>\n" + "\n".join(rows) + "\n</tbody></table>"
 
 
+
+def website_cell(p):
+    if not p.get("website"):
+        return nf()
+    cell = link(p.get("website"), p["website"])
+    if p.get("website_archive_url"):
+        cell += " Archived copy: " + link(p.get("website_archive_url"), "Internet Archive")
+    if p.get("website_archive_note"):
+        cell += " " + e(p["website_archive_note"])
+    return cell
+
+
 def entity_page(d):
     p = d["profile"]
     body = [f'<h1>{e(p["short_name"])}</h1>',
@@ -209,8 +221,8 @@ def entity_page(d):
             f'<tr><th scope="row">Name as listed in the PFMA schedules</th><td>{e(p["name"])}</td></tr>',
             f'<tr><th scope="row">PFMA schedule</th><td>{e(p["type_or_schedule"])}, item {e(p["schedule_item_number"])}. {label("Proven")} {link(p["source_url"], "PFMA schedules, 21 November 2025")}</td></tr>',
             f'<tr><th scope="row">Shareholder or executive department</th><td>{(e(p["parent_department"]) + " " + link(p.get("parent_department_source_url"), "Source")) if p.get("parent_department") else nf()}</td></tr>',
-            f'<tr><th scope="row">Official website</th><td>{link(p.get("website"), p["website"]) if p.get("website") else nf()}</td></tr>',
-            f'<tr><th scope="row">Latest annual report</th><td>{link(p.get("annual_report_url"), "Annual report") if p.get("annual_report_url") else nf()}{(" " + link(AFS_LINKS[d["id"]], "Annual financial statements")) if d["id"] in AFS_LINKS else ""}</td></tr>',
+            f'<tr><th scope="row">Official website</th><td>{website_cell(p)}</td></tr>',
+            f'<tr><th scope="row">Latest annual report</th><td>{link(p.get("annual_report_url"), "Annual report") if p.get("annual_report_url") else nf()}{(" " + e(p["annual_report_note"])) if p.get("annual_report_note") else ""}{(" " + link(AFS_LINKS[d["id"]], "Annual financial statements")) if d["id"] in AFS_LINKS else ""}</td></tr>',
             "</tbody></table>"]
     for s in d.get("status_notes") or []:
         src = link(s.get("source_url"), s.get("source_locator") or "Source") if s.get("source_url") else ""
@@ -227,6 +239,9 @@ def privacy_rules():
 
 def build(out):
     out = Path(out)
+    errors = popia_gate.check_repo()
+    if errors:
+        raise SystemExit("repository check failed:\n" + "\n".join(errors))
     errors = popia_gate.check_data()
     if errors:
         raise SystemExit("POPIA gate failed on data:\n" + "\n".join(errors))
@@ -240,13 +255,13 @@ def build(out):
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
     ents = load_entities()
     table = entity_table(ents)
-    intro = ("<p>A fact-first, zero-bias public record of South Africa&#x27;s public entities. Wave 1 covers the major public entities "
+    intro = ("<p>A fact-first, zero-bias public record of South Africa&#x27;s public entities. This first release covers the major public entities "
              "listed in Schedule 2 of the Public Finance Management Act (PFMA), as listed by the National Treasury on 21 November 2025, "
              "plus the Passenger Rail Agency of South Africa, the South African National Roads Agency, the Road Accident Fund, the National "
              "Student Financial Aid Scheme, the Unemployment Insurance Fund and the State Information Technology Agency.</p>")
     pages = {
-        "index.html": page("/", "Home", f"<h1>{SITE_NAME}</h1>\n{intro}\n<h2>Wave 1 entities</h2>\n{table}"),
-        "soe/index.html": page("/soe/", "State-owned enterprises", f"<h1>State-owned enterprises and critical national entities (Wave 1)</h1>\n{table}"),
+        "index.html": page("/", "Home", f"<h1>{SITE_NAME}</h1>\n{intro}\n<h2>Entities in this first release</h2>\n{table}"),
+        "soe/index.html": page("/soe/", "State-owned enterprises", f"<h1>State-owned enterprises and critical national entities</h1>\n{table}"),
         "method/index.html": page("/method/", "Method", METHOD),
         "privacy/index.html": page("/privacy/", "Privacy", "<h1>Privacy notice</h1>\n<p>This site applies the shared privacy rules for the Watch sites:</p>\n" + privacy_rules() + '\n<p>Corrections and removal requests: <a href="mailto:privacy@grokforum.site">privacy@grokforum.site</a>.</p>'),
     }
@@ -261,7 +276,7 @@ def build(out):
         "data_as_of": "2026-12-29",
         # No refresh is scheduled; set to a positive whole number only when one is running.
         "cadence_days": None, "indexable": False,
-        "methodology_url": "https://entitywatch.grokforum.site/method/", "privacy_url": "https://entitywatch.grokforum.site/privacy/",
+        "methodology_url": "/method/", "privacy_url": "/privacy/",
         "licence_code": "AGPL-3.0", "licence_data": "CC BY-SA 4.0", "contact": "privacy@grokforum.site",
         "pages": ["/", "/soe/", "/method/", "/privacy/"] + [f'/entities/{d["id"]}/' for d in ents],
     }

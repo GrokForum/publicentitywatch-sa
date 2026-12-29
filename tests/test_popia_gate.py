@@ -110,7 +110,8 @@ def test_page_mutations_fail(site, fragment, expected):
 def test_internal_names_fail(site, tmp_path, monkeypatch):
     # Use synthetic internal names so no real internal name is written here.
     banned = tmp_path / "banned.sha256"
-    lines = [hashlib.sha256(t.encode()).hexdigest() for t in ("syntheticagent", "synthetic team")]
+    salt = popia_gate.load_salt()
+    lines = [popia_gate.term_digest(t, salt) for t in ("syntheticagent", "synthetic team")]
     banned.write_text(chr(10).join(lines) + chr(10), encoding="utf-8")
     monkeypatch.setattr(popia_gate, "BANNED_FILE", banned)
     assert popia_gate.check_site(site) == []
@@ -260,7 +261,7 @@ def test_private_name_in_data_stops_build_and_removes_output(tmp_path):
     out = tmp_path / "output"
     result = subprocess.run([sys.executable, str(root / "pipeline" / "build_site.py"), str(out)], capture_output=True, text=True)
     assert result.returncode != 0
-    assert "POPIA gate failed on built site" in result.stderr
+    assert "POPIA gate failed on data" in result.stderr or "POPIA gate failed on built site" in result.stderr
     assert NAME not in result.stderr
     assert not out.exists()
 

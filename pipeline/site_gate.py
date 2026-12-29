@@ -142,8 +142,8 @@ def check(site, site_repo=False):
         errors.append("robots.txt missing")
     else:
         lines = [l.strip() for l in robots.read_text(encoding="utf-8").splitlines() if l.strip()]
-        if "User-agent: *" not in lines or "Disallow: /" not in lines:
-            errors.append("robots.txt does not disallow all crawling")
+        if lines != ["User-agent: *", "Disallow: /"]:
+            errors.append("robots.txt must contain exactly User-agent: * and Disallow: /")
     html_files = [f for f in sorted(site.rglob("*.html")) if f.relative_to(site).parts[0] not in excluded]
     if not html_files:
         errors.append("no HTML pages")

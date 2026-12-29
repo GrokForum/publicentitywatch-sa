@@ -1,6 +1,6 @@
 # RFC PEW-001: Wave 1 scaffold (data repository)
 
-- Environment: DEV (local repository only)
+- Environment: DEV (working branch)
 - Pre-change commit on main: e87f913013ca3386a3f3590cec23a9d643007dd3
 - Branch: dev/chg-pew-001-wave1-soe
 
@@ -15,7 +15,7 @@ Set up the Wave 1 entity register for the 21 PFMA Schedule 2 major public entiti
 - STATUS.md
 
 ## Unchanged
-Licences and README from the seed commit. No remote repository, push, publishing or scheduled job.
+Licences and README from the seed commit. No publishing or scheduled job.
 
 ## Success
 python3 pipeline/build_site.py builds 31 pages; python3 pipeline/site_gate.py reports 0 errors; pytest passes.

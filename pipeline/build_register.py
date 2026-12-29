@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build data/entities.yaml and the Wave 1 entity JSON skeletons from the PFMA schedule text."""
+"""Build data/entities.yaml and the entity JSON skeletons from the PFMA schedule text."""
 import json, re, subprocess, hashlib
 from pathlib import Path
 
@@ -114,7 +114,7 @@ for group, items in (("schedule-2", SCH2), ("added", EXTRA)):
         rows.append(dict(id=eid, group=group, name=name, acronym=acr, schedule=sched, schedule_label=SCHED_LABEL[sched], item=no, page=page,
                          dept=dept, website=web, website_check=check, ar=ar, status=STATUS.get(eid, [])))
 
-out = ["# Wave 1 entity register: PublicEntityWatch",
+out = ["# Entity register: PublicEntityWatch",
        "# Schedule listings checked against the National Treasury list 'Public institutions listed in PFMA Schedules 1, 2, 3A, 3B, 3C and 3D as at 21 November 2025'.",
        f"schedule_source_url: {q(SCHED_URL)}",
        f"schedule_source_sha256: {q(sha)}",
@@ -125,7 +125,7 @@ for r in rows:
     out += [f"  - id: {q(r['id'])}",
             f"    full_name: {q(r['name'])}",
             f"    acronym: {q(r['acronym'])}",
-            f"    wave1_group: {q('PFMA Schedule 2' if r['group']=='schedule-2' else 'added critical national entity')}",
+            f"    release_group: {q('PFMA Schedule 2' if r['group']=='schedule-2' else 'added critical national entity')}",
             f"    pfma_schedule: {q(r['schedule'])}",
             f"    pfma_schedule_label: {q(r['schedule_label'])}",
             f"    schedule_item_number: {r['item']}",
@@ -156,7 +156,7 @@ for r in rows:
                        "parent_department_source_url": r["dept"][1] if r["dept"] else None,
                        "website": None if r["website"] == NF else r["website"],
                        "annual_report_url": r["ar"][0] if r["ar"] else None,
-                       "source_url": SCHED_URL + "#page=" + str(r["page"]), "tier": "wave1"},
+                       "source_url": SCHED_URL + "#page=" + str(r["page"]), "release": "initial"},
            "status_notes": r["status"],
            "mandate": {"text": None, "label": None, "source_url": None}}
     for s in SECTIONS:

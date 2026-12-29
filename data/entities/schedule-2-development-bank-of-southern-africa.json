@@ -7,12 +7,13 @@
     "short_name": "DBSA",
     "type_or_schedule": "PFMA Schedule 2 (Major Public Entity)",
     "schedule_item_number": 8,
-    "parent_department": null,
-    "parent_department_source_url": null,
+    "parent_department": "Minister of Finance (executive authority)",
+    "parent_department_source_url": "https://www.dbsa.org/sites/default/files/media/documents/2026-09/DBSA%20Integrated%20Annual%20Report%202026.pdf#page=10",
     "website": "https://www.dbsa.org",
-    "annual_report_url": null,
+    "annual_report_url": "https://www.dbsa.org/sites/default/files/media/documents/2026-09/DBSA%20Integrated%20Annual%20Report%202026.pdf",
     "source_url": "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=1",
-    "tier": "wave1"
+    "release": "initial",
+    "annual_report_note": "Integrated annual report 2026"
   },
   "status_notes": [],
   "mandate": {
@@ -21,7 +22,16 @@
     "source_url": null
   },
   "finances_and_guarantees": [],
-  "audit_outcomes": [],
+  "audit_outcomes": [
+    {
+      "fy": "2024-25",
+      "auditor": "Reported by the Auditor-General",
+      "opinion": "Clean audit",
+      "label": "Proven",
+      "source_url": "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=155",
+      "source_locator": "AGSA PFMA general report 2024-25, PDF page 155 (printed page 151), audit outcomes of state-owned enterprises. Development Bank of Southern Africa: clean audit"
+    }
+  ],
   "tenders": [],
   "budgets": [],
   "oversight": [],
