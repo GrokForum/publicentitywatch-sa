@@ -2,6 +2,7 @@
 """Gate for the generated PublicEntityWatch draft site.
 
 Usage: python3 pipeline/site_gate.py [site_dir]   (default: build/site)
+       python3 pipeline/site_gate.py --site-repo DIR
 
 Exits 1 if: a required file is missing; a page lacks an effective
 "noindex, nofollow" robots meta in <head>; a page lacks the visible DRAFT
@@ -10,11 +11,15 @@ are missing or out of order; changes/ or STATUS.md is inside the site; an
 internal link is broken; a page contains a script; or public text contains
 a local path or internal process wording.
 """
+import json
 import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import popia_gate  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SITE = ROOT / "build" / "site"
@@ -30,7 +35,7 @@ NAV_MIN = ['<a href="/"', '<a href="/method/"', '<a href="/privacy/"']
 NEVER_IN_SITE = ("changes", "STATUS.md", ".git", "docs")
 INTERNAL_PATTERNS = [
     re.compile(r"/workspace/"), re.compile(r"/home/box"), re.compile(r"file://"),
-    re.compile(r"(?i)\b(PM decision|owner override|per Cavus|reviewer|review chatter|drafting note)\b"),
+    re.compile(r"(?i)\b(PM decision|owner override|reviewer|review chatter|drafting note)\b"),
 ]
 HIDDEN = {"template", "noscript", "script", "style", "textarea"}
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
@@ -89,14 +94,49 @@ class Page(HTMLParser):
             self.buf.append(data)
 
 
-def check(site):
+def check(site, site_repo=False):
     site = Path(site)
     errors = []
     if not site.is_dir():
         return [f"site directory missing: {site.name}"]
-    for name in NEVER_IN_SITE:
-        if (site / name).exists():
-            errors.append(f"{name} must not be in the site")
+    excluded = set()
+    if site_repo:
+        config_errors, excluded = popia_gate.site_repo_exclusions(site)
+        errors.extend(config_errors)
+        excluded = excluded | {".git"}
+        for name in popia_gate.LICENCES:
+            lic = site / name
+            if not lic.is_file():
+                errors.append(f"{name}: licence file missing from site repository")
+            else:
+                err = popia_gate.licence_error(lic, name)
+                if err:
+                    errors.append(err)
+    else:
+        for name in ("LICENSE", "LICENSE-DATA", "DATA-LICENSE", "README.md", "_config.yml"):
+            if (site / name).exists():
+                errors.append(f"{name}: repository file must not be in the build output")
+    for path in sorted(site.rglob("*")):
+        rel = path.relative_to(site)
+        if rel.parts[0] in excluded:
+            continue
+        if path.name in NEVER_IN_SITE:
+            errors.append(f"{path.name} must not be in the site")
+    try:
+        doc = json.loads((site / "manifest.json").read_text(encoding="utf-8"))
+        if not isinstance(doc, dict):
+            raise ValueError("manifest is not an object")
+        if doc.get("status") != "DRAFT" or doc.get("indexable") is not False:
+            errors.append("manifest.json: must be a non-indexable DRAFT")
+        if "cadence_days" not in doc:
+            errors.append("manifest.json: cadence_days missing")
+        else:
+            cadence = doc["cadence_days"]
+            if cadence is not None and not (isinstance(cadence, int) and not isinstance(cadence, bool) and cadence > 0):
+                errors.append("manifest.json: cadence_days must be null or a positive whole number of days")
+    except (OSError, ValueError):
+        errors.append("manifest.json: missing or invalid JSON")
+    errors.extend(popia_gate.check_site(site, site_repo=site_repo))
     robots = site / "robots.txt"
     if not robots.is_file():
         errors.append("robots.txt missing")
@@ -104,7 +144,7 @@ def check(site):
         lines = [l.strip() for l in robots.read_text(encoding="utf-8").splitlines() if l.strip()]
         if "User-agent: *" not in lines or "Disallow: /" not in lines:
             errors.append("robots.txt does not disallow all crawling")
-    html_files = sorted(site.rglob("*.html"))
+    html_files = [f for f in sorted(site.rglob("*.html")) if f.relative_to(site).parts[0] not in excluded]
     if not html_files:
         errors.append("no HTML pages")
     for f in html_files:
@@ -152,7 +192,10 @@ def check(site):
 
 
 if __name__ == "__main__":
-    errs = check(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_SITE)
+    if len(sys.argv) == 3 and sys.argv[1] == "--site-repo":
+        errs = check(sys.argv[2], site_repo=True)
+    else:
+        errs = check(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_SITE)
     for x in errs:
         print("FAIL", x)
     print(f"site gate: {len(errs)} error(s)")

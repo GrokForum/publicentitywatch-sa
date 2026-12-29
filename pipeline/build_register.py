@@ -166,3 +166,11 @@ for r in rows:
 print(len(rows), "entities;", sum(1 for r in rows if r["schedule"] == "2"), "Schedule 2; sha", sha)
 for r in rows:
     print(r["id"], r["schedule"], r["item"], "p", r["page"])
+
+import sys
+sys.path.insert(0, str(ROOT / "pipeline"))
+import popia_gate  # noqa: E402
+
+gate_errors = popia_gate.check_data()
+if gate_errors:
+    raise SystemExit("POPIA gate failed on data:\n" + "\n".join(gate_errors))

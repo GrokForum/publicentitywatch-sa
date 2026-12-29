@@ -1,0 +1,420 @@
+#!/usr/bin/env python3
+"""POPIA and public-content gate for PublicEntityWatch.
+
+Usage:
+  python3 pipeline/popia_gate.py [site_dir]          check served files
+  python3 pipeline/popia_gate.py --site-repo DIR     check a site repository checkout
+  python3 pipeline/popia_gate.py --data [data_dir]   check curated data
+
+Fails closed. Findings name the file and the kind of problem, never the
+personal value itself.
+"""
+import hashlib
+import html
+import json
+import re
+import sys
+import unicodedata
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import unquote
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_SITE = ROOT / "build" / "site"
+BANNED_FILE = Path(__file__).resolve().parent / "banned_terms.sha256"
+VOCAB_FILE = Path(__file__).resolve().parent / "public_vocabulary.txt"
+HOLDERS_FILE = "public-office-holders.json"
+PRIVACY_EMAIL = "privacy@grokforum.site"
+
+# Same layout as the other Watch sites: licences are served deliberately;
+# _config.yml keeps the repository README and change records off the site.
+LICENCES = {"LICENSE": "LICENSE", "DATA-LICENSE": "LICENSE-DATA"}
+EXCLUDED_REPO_FILES = ("README.md", "changes/", "STATUS.md")
+SITE_CONFIG = (
+    "# PublicEntityWatch draft site. Licences are served; keep the repository README and change records off the site.\n"
+    "exclude:\n"
+    + "".join(f"  - {name}\n" for name in EXCLUDED_REPO_FILES)
+)
+TEXT_SUFFIXES = {".html", ".css", ".txt", ".json", ".xml"}
+INLINE = {"a", "abbr", "b", "strong", "em", "i", "q", "span", "small", "code", "sup", "sub", "u", "mark"}
+
+SHA_RE = re.compile(r"(?<![0-9A-Za-z])[0-9a-f]{64}(?![0-9A-Za-z])")
+URL_RE = re.compile(r"https?://[^\s\"'<>]+", re.I)
+ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff\u00ad"), None)
+
+PATTERNS = [
+    ("identity-number pattern", re.compile(
+        r"(?<!\d)(?:\d{13}|\d{6}[\s-]\d{4}[\s-]\d{3})(?!\d)"
+        r"|\b(?:ID|identity|passport)\s*(?:number|no\.?|#)\s*(?:is|:|#)?\s*[A-Z]?\d{6,13}\b", re.I)),
+    ("phone-number pattern", re.compile(
+        r"(?:\+\s?\d{1,4}[\s().\-]*(?:\(0\))?[\s().\-]*\d[\d\s().\-]{6,}\d"
+        r"|(?<![\w\-/])0\d{2}[\s.\-]?\d{3}[\s.\-]?\d{4}(?![\w\-])"
+        r"|\(0\d{2}\)\s*\d{3}[\s.\-]?\d{4}"
+        r"|\b(?:tel|telephone|fax|mobile|cell(?:phone)?|phone)\s*(?:no\.?|number)?\s*:\s*\+?\d)", re.I)),
+    ("address pattern", re.compile(
+        r"\b\d{1,5}[A-Za-z]?\s+(?:[A-Za-z][A-Za-z'’\-]*\s+){1,3}"
+        r"(?:Street|Str|St|Road|Rd|Avenue|Ave|Drive|Dr|Lane|Ln|Crescent|Close|Boulevard|Terrace|Straat|Laan|Wegl?)\b"
+        r"|\b(?:home|residential|physical|postal|street|mailing)\s+address\b"
+        r"|\b(?:lives|lived|living|resides|resided|residing)\s+(?:at|in)\s+(?:number\s+|no\.?\s*)?\d"
+        r"|\bP\.?\s?O\.?\s*Box\s+\d+|\bPrivate\s+Bag\s+X?\d+|\bErf\s+(?:no\.?\s*)?\d+"
+        r"|\b(?:unit|flat|apartment|suite)\s*(?:no\.?|number)?\s*\d+[A-Za-z]?\b", re.I)),
+    ("account-number pattern", re.compile(
+        r"\b(?:bank\s+)?(?:account|acct|acc|a/c|branch|card)\s*(?:number|no\.?|#|code|num)?\s*(?:is|:|#)?\s*\d(?:[\s-]?\d){4,}"
+        r"|\bIBAN\b|(?<![\w])[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,4})?(?![\w])"
+        r"|(?<!\d)\d{4}[\s-]\d{4}[\s-]\d{4}[\s-]\d{4}(?!\d)"
+        r"|(?<![\w.,])\d{9,12}(?![\w])"
+        r"|(?<!\d)(?:19|20)\d{2}\s?/\s?\d{6}\s?/\s?\d{2}(?!\d)")),
+    ("key or credential pattern", re.compile(
+        r"-----BEGIN [A-Z ]*(?:PRIVATE KEY|OPENSSH)[A-Z ]*-----"
+        r"|\bAKIA[0-9A-Z]{16}\b|\bAIza[0-9A-Za-z_\-]{35}\b"
+        r"|\bgh[pousr]_[A-Za-z0-9]{20,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b"
+        r"|\bsk-(?:ant-|proj-)?[A-Za-z0-9_\-]{16,}\b|\bxox[abprs]-[A-Za-z0-9\-]{10,}\b"
+        r"|\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\b"
+        r"|\bBearer\s+[A-Za-z0-9._\-]{16,}"
+        r"|\b(?:api[_-]?key|access[_-]?key|secret(?:[_-]?key)?|client[_-]?secret|password|passwd|passphrase|auth[_-]?token|access[_-]?token|private[_-]?key)\b\s*[\"']?\s*[:=]\s*[\"']?\S+"
+        r"|https?://[^\s/:@]+:[^\s/@]+@", re.I)),
+    ("local file-system path", re.compile(
+        r"(file:(?://|\\\\)|(?<![\w/])/(?:home|workspace|root|tmp|Users|cursor)/|[A-Za-z]:\\\\)", re.I)),
+    ("internal process wording", re.compile(
+        r"\b(?:reviewers?|re-?review(?:ed)?|review\s+(?:chatter|round|kit|verdict)|PM\s+decision|owner\s+override"
+        r"|drafting\s+notes?|internal\s+(?:note|dialogue|discussion)s?|pending\s+review|PASS_WITH_CONCERNS"
+        r"|CHANGES_REQUESTED|must-fix|RFC-[A-Z0-9]+|CHG-[A-Z0-9]+|TODO|FIXME|sub-?agents?|orchestrator)\b", re.I)),
+]
+EMAIL_RE = re.compile(
+    r"(?<![A-Za-z0-9._%+\-])[A-Za-z0-9._%+\-]+\s*(?:@|\(at\)|\[at\])\s*[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", re.I)
+HONORIFIC_RE = re.compile(
+    r"\b(?:Mr|Mrs|Ms|Miss|Mx|Dr|Prof|Adv|Mnr|Mev|Comrade|Cde)\b\.?\s+[A-Z][A-Za-z'’\-]*")
+CAP_RE = re.compile(r"(?<![\w'’])[A-ZÀ-ÖØ-Þ][^\W\d_]*(?:[’']s)?")
+
+
+PRIVACY_RULE_7 = "Private people are never doxxed. That means no home address, phone, email, ID number, account details or family members."
+
+
+def decode(text):
+    cur = text
+    for _ in range(4):
+        nxt = unicodedata.normalize("NFKC", unquote(html.unescape(cur))).translate(ZERO_WIDTH)
+        if nxt == cur:
+            break
+        cur = nxt
+    return cur
+
+
+def load_banned(path=None):
+    path = Path(path or BANNED_FILE)
+    if not path.is_file():
+        raise FileNotFoundError("banned-terms list missing")
+    out = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if not re.fullmatch(r"[0-9a-f]{64}", line):
+            raise ValueError("banned-terms list malformed")
+        out.add(line)
+    if not out:
+        raise ValueError("banned-terms list empty")
+    return out
+
+
+def load_vocab(path=None):
+    path = Path(path or VOCAB_FILE)
+    words = {l.strip() for l in path.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
+    if not words:
+        raise ValueError("public vocabulary empty")
+    return words
+
+
+def load_holders(path=None):
+    path = Path(path or ROOT / "data" / HOLDERS_FILE)
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(doc, dict) or set(doc) != {"holders"} or not isinstance(doc["holders"], list):
+        raise ValueError("public office holder list malformed")
+    for h in doc["holders"]:
+        if not isinstance(h, dict) or set(h) != {"name", "role", "source_url"}:
+            raise ValueError("public office holder entry malformed")
+        if not all(isinstance(h[k], str) and h[k].strip() for k in h) or not h["source_url"].startswith("https://"):
+            raise ValueError("public office holder needs a name, a public role and an https source")
+    return doc["holders"]
+
+
+def capitalised(text):
+    for m in CAP_RE.finditer(text):
+        w = re.sub(r"[’']s$", "", m.group(0))
+        if len(w) > 1:
+            yield w
+
+
+class Segments(HTMLParser):
+    """Collect text blocks, joining inline elements, plus attributes and comments."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.segments = []
+        self.attrs = []
+        self.buf = []
+
+    def flush(self):
+        if self.buf:
+            s = "".join(self.buf)
+            if s.strip():
+                self.segments.append(s)
+            self.buf = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in INLINE:
+            self.flush()
+        self.attrs.extend(v for k, v in attrs if v)
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+
+    def handle_endtag(self, tag):
+        if tag not in INLINE:
+            self.flush()
+
+    def handle_data(self, data):
+        self.buf.append(data)
+
+    def handle_comment(self, data):
+        self.attrs.append(data)
+
+
+def role_patterns(h):
+    n = re.escape(h["name"])
+    r = re.escape(h["role"])
+    return [
+        re.compile(rf"(?<!\w){r}[\s,:–—-]+(?:(?:Mr|Ms|Mrs|Dr|Adv|Prof)\.?\s+)?{n}(?:[’']s)?(?!\w)", re.I),
+        re.compile(rf"(?<!\w)(?:(?:Mr|Ms|Mrs|Dr|Adv|Prof)\.?\s+)?{n}(?:\s*,\s*(?:the\s+)?|\s*\(\s*|\s+[–—-]\s+){r}\)?(?!\w)", re.I),
+    ]
+
+
+def scan_text(text, where, banned, vocab=None, holders=(), page_context="", allow_local_paths=False, names=True):
+    out = []
+    t = SHA_RE.sub(" ", decode(text))
+    # The published privacy notice names categories of personal information; allow only its exact wording.
+    t = t.replace(PRIVACY_RULE_7, " ")
+
+    def add(kind):
+        msg = f"{where}: {kind}"
+        if msg not in out:
+            out.append(msg)
+
+    for kind, pat in PATTERNS:
+        if kind == "local file-system path" and allow_local_paths:
+            continue
+        target = t
+        if kind == "address pattern":
+            target = URL_RE.sub(" ", t)
+        if pat.search(target):
+            add(kind)
+    low = t.lower()
+    if "@" in low or "(at)" in low or "[at]" in low:
+        for m in EMAIL_RE.finditer(t):
+            if re.sub(r"\s+", "", m.group(0)).lower() != PRIVACY_EMAIL:
+                add("email address other than the privacy contact")
+    if re.search(r"(?:^|\s)tel:", t, re.I):
+        add("phone-number pattern")
+    tokens = re.findall(r"[a-z0-9]+", low)
+    grams = set(tokens) | {f"{a} {b}" for a, b in zip(tokens, tokens[1:])}
+    if any(hashlib.sha256(g.encode()).hexdigest() in banned for g in grams):
+        add("internal name")
+
+    if not names:
+        return out
+
+    visible = URL_RE.sub(" ", t)
+    for h in holders:
+        sourced = h["source_url"] in page_context or h["source_url"] in t
+        if sourced:
+            for pat in role_patterns(h):
+                visible = pat.sub(" ", visible)
+        if h["name"].lower() in visible.lower():
+            add("public office holder named without the public role or source")
+    if HONORIFIC_RE.search(visible):
+        add("titled person named outside a public role")
+    if vocab is not None:
+        unknown = [w for w in capitalised(visible) if w not in vocab]
+        if unknown:
+            add("unlisted capitalised word (possible personal name outside a public role)")
+    return out
+
+
+def site_repo_exclusions(site):
+    """Return (errors, excluded) for a site repository checkout."""
+    site = Path(site)
+    errors = []
+    cfg = site / "_config.yml"
+    if not cfg.is_file():
+        return ["_config.yml missing: repository README would be served"], set()
+    try:
+        if cfg.read_text(encoding="utf-8") != SITE_CONFIG:
+            errors.append("_config.yml differs from the required publishing exclusions")
+    except (OSError, UnicodeError):
+        return ["_config.yml unreadable"], set()
+    if (site / ".nojekyll").exists():
+        errors.append(".nojekyll would make the publishing exclusions ineffective")
+    excluded = {"_config.yml"}
+    if not errors:
+        excluded |= {n.rstrip("/") for n in EXCLUDED_REPO_FILES}
+    return errors, excluded
+
+
+def iter_served(site, site_repo=False):
+    site = Path(site)
+    errors, excluded = ([], set())
+    if site_repo:
+        errors, excluded = site_repo_exclusions(site)
+        excluded = excluded | {".git"}
+    files = []
+    for p in sorted(site.rglob("*")):
+        rel = p.relative_to(site)
+        if rel.parts[0] in excluded:
+            continue
+        if p.is_symlink():
+            errors.append(f"{rel.as_posix()}: symbolic link (fails closed)")
+        elif p.is_file():
+            files.append(p)
+    return files, errors
+
+
+def licence_error(path, rel):
+    canonical = ROOT / LICENCES[rel]
+    try:
+        if path.read_bytes() != canonical.read_bytes():
+            return f"{rel}: licence differs from the approved licence text"
+    except OSError:
+        return f"{rel}: licence unreadable (fails closed)"
+    return None
+
+
+def check_site(site=DEFAULT_SITE, site_repo=False):
+    site = Path(site)
+    if not site.is_dir():
+        return ["site directory missing (fails closed)"]
+    try:
+        banned, vocab, holders = load_banned(), load_vocab(), load_holders()
+    except (OSError, ValueError) as exc:
+        return [f"POPIA gate configuration unusable: {exc.__class__.__name__} (fails closed)"]
+    files, errors = iter_served(site, site_repo)
+    if not files:
+        return errors + ["no served files (fails closed)"]
+    for p in files:
+        rel = p.relative_to(site).as_posix()
+        if site_repo and rel in LICENCES:
+            err = licence_error(p, rel)
+            if err:
+                errors.append(err)
+            continue
+        if p.suffix.lower() not in TEXT_SUFFIXES:
+            errors.append(f"{rel}: unexpected file type (fails closed)")
+            continue
+        try:
+            text = p.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            errors.append(f"{rel}: unreadable file (fails closed)")
+            continue
+        if p.suffix.lower() == ".html":
+            parser = Segments()
+            parser.feed(text)
+            parser.close()
+            parser.flush()
+            context = decode(text)
+            for i, seg in enumerate(parser.segments):
+                errors += scan_text(seg, f"{rel} [block {i + 1}]", banned, vocab, holders, context)
+            for a in parser.attrs:
+                errors += scan_text(a, f"{rel} [attribute or comment]", banned, vocab, holders, context,
+                                    names=not bool(URL_RE.fullmatch(a)) and not a.startswith(("/", "#", "mailto:")))
+            # Catch values split across block boundaries as well.
+            for e in scan_text(" ".join(parser.segments), rel, banned, None, (), context, names=False):
+                seen = {x.split(": ", 1)[-1] for x in errors if x.startswith(rel + " [") or x.startswith(rel + ":")}
+                if e.split(": ", 1)[-1] not in seen:
+                    errors.append(e)
+        else:
+            if p.suffix.lower() == ".json":
+                try:
+                    doc = json.loads(text)
+                except ValueError:
+                    errors.append(f"{rel}: invalid JSON (fails closed)")
+                    continue
+                for s in walk(doc):
+                    errors += scan_text(s, rel, banned, vocab, holders, decode(text),
+                                        names=not bool(URL_RE.fullmatch(s)) and not s.startswith("/"))
+            else:
+                errors += scan_text(text, rel, banned, vocab, holders, decode(text), names=p.suffix.lower() != ".css")
+    return list(dict.fromkeys(errors))
+
+
+def walk(v):
+    if isinstance(v, str):
+        yield v
+    elif isinstance(v, int) and not isinstance(v, bool):
+        yield str(v)
+    elif isinstance(v, dict):
+        for k, x in v.items():
+            yield str(k)
+            yield from walk(x)
+    elif isinstance(v, list):
+        for x in v:
+            yield from walk(x)
+
+
+def check_data(data_dir=None):
+    data_dir = Path(data_dir or ROOT / "data")
+    if not data_dir.is_dir():
+        return ["data directory missing (fails closed)"]
+    try:
+        banned, holders = load_banned(), load_holders(data_dir / HOLDERS_FILE)
+    except (OSError, ValueError) as exc:
+        return [f"POPIA gate configuration unusable: {exc.__class__.__name__} (fails closed)"]
+    files = sorted(p for p in data_dir.rglob("*") if p.is_file())
+    if not files:
+        return ["no data files (fails closed)"]
+    errors = []
+    for p in files:
+        rel = p.relative_to(data_dir).as_posix()
+        if rel == "sources/pfma-schedules-2025-11-21.pdf":
+            continue
+        try:
+            if p.is_symlink() or p.suffix not in {".json", ".yaml", ".txt"}:
+                raise ValueError("unexpected data file")
+            text = p.read_text(encoding="utf-8")
+            if p.suffix == ".json":
+                parts = list(walk(json.loads(text)))
+            else:
+                parts = text.splitlines()
+        except (OSError, ValueError):
+            errors.append(f"data/{rel}: unreadable, unexpected or invalid data file (fails closed)")
+            continue
+        context = decode(text)
+        for s in parts:
+            # Only the unpublished reuse manifest may record local locations of sibling exports.
+            if rel == "reuse-manifest.json":
+                errors += scan_text(s, f"data/{rel}", banned, None, (), context, allow_local_paths=True, names=False)
+                continue
+            # The holder register itself necessarily lists names and roles in separate fields.
+            is_holder_list = rel == HOLDERS_FILE
+            errors += scan_text(s, f"data/{rel}", banned, None, holders, context,
+                                names=not is_holder_list)
+    return list(dict.fromkeys(errors))
+
+
+def main(argv):
+    args = list(argv[1:])
+    if args and args[0] == "--data":
+        errors = check_data(args[1] if len(args) > 1 else None)
+    elif args and args[0] == "--site-repo" and len(args) == 2:
+        errors = check_site(args[1], site_repo=True)
+    elif len(args) <= 1 and not (args and args[0].startswith("--")):
+        errors = check_site(args[0] if args else DEFAULT_SITE)
+    else:
+        print(__doc__)
+        return 2
+    for e in errors:
+        print("FAIL", e)
+    print(f"POPIA gate: {len(errors)} error(s)")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

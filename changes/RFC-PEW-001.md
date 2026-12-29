@@ -22,3 +22,10 @@ python3 pipeline/build_site.py builds 31 pages; python3 pipeline/site_gate.py re
 
 ## Rollback
 git checkout main (e87f913), or delete the branch.
+
+## Follow-up: privacy gate, refresh cadence and site repository files
+- Pre-change commit: 5494e274439c36fa628e9ae83d6becc51996e32e
+- Add a POPIA gate to every build, the site gate and every test session, with mutation tests.
+- Add `cadence_days: null` to the manifest and validate it in the site gate.
+- Add a site-repository mode for the gates: the two licences are served deliberately; `_config.yml` excludes repository documentation from publishing.
+- Rollback: revert the follow-up commit in both repositories.

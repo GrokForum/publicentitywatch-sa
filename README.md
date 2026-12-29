@@ -9,3 +9,26 @@ Data, change records and the static-site builder for PublicEntityWatch, the draf
 - `pipeline/site_gate.py`: checks every built page for the draft guards and shared header and footer.
 
 Licences: code AGPL-3.0 (`LICENSE`); data and text CC BY-SA 4.0 (`LICENSE-DATA`).
+
+## Checks
+
+```sh
+python3 pipeline/build_site.py
+python3 pipeline/site_gate.py
+python3 pipeline/popia_gate.py
+python3 pipeline/popia_gate.py --data
+python3 -m pytest -q
+```
+
+Every build and every test session runs `pipeline/popia_gate.py`. The privacy check also runs as part of the site gate. Capitalised words on served pages must be in the reviewed list `pipeline/public_vocabulary.txt`. Office holders are listed in `data/public-office-holders.json` with their `name`, public `role` and an https `source_url`, and may appear only next to that role on a page linking to the source.
+
+The manifest's `cadence_days` is `null` because no refresh is scheduled.
+
+## Site repository
+
+The builder excludes repository files from `build/site`. In the site repository, `LICENSE` and `DATA-LICENSE` are served deliberately, and `_config.yml` excludes `README.md`, `changes/` and `STATUS.md` from publishing. Check a site repository with:
+
+```sh
+python3 pipeline/site_gate.py --site-repo ../publicentitywatch-site
+python3 pipeline/popia_gate.py --site-repo ../publicentitywatch-site
+```

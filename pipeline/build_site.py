@@ -10,6 +10,9 @@ import shutil
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import popia_gate  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "entities"
 SITE_NAME = "PublicEntityWatch"
@@ -224,6 +227,12 @@ def privacy_rules():
 
 def build(out):
     out = Path(out)
+    errors = popia_gate.check_data()
+    if errors:
+        raise SystemExit("POPIA gate failed on data:\n" + "\n".join(errors))
+    resolved = out.resolve()
+    if (out / ".git").exists() or resolved == ROOT or resolved in ROOT.parents or ROOT / "data" == resolved or (ROOT / "data") in resolved.parents:
+        raise SystemExit("refusing to replace a repository or source directory; build into a separate directory")
     if out.exists():
         shutil.rmtree(out)
     (out / "assets").mkdir(parents=True)
@@ -249,12 +258,18 @@ def build(out):
         fp.write_text(content, encoding="utf-8")
     manifest = {
         "schema": "publicentitywatch.manifest/v1", "site_id": "publicentitywatch-sa", "name": SITE_NAME, "status": "DRAFT",
-        "data_as_of": "2026-12-29", "indexable": False,
+        "data_as_of": "2026-12-29",
+        # No refresh is scheduled; set to a positive whole number only when one is running.
+        "cadence_days": None, "indexable": False,
         "methodology_url": "https://entitywatch.grokforum.site/method/", "privacy_url": "https://entitywatch.grokforum.site/privacy/",
         "licence_code": "AGPL-3.0", "licence_data": "CC BY-SA 4.0", "contact": "privacy@grokforum.site",
         "pages": ["/", "/soe/", "/method/", "/privacy/"] + [f'/entities/{d["id"]}/' for d in ents],
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    errors = popia_gate.check_site(out)
+    if errors:
+        shutil.rmtree(out)
+        raise SystemExit("POPIA gate failed on built site; output removed:\n" + "\n".join(errors))
     return len(pages)
 
 
