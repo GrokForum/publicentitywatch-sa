@@ -4,6 +4,7 @@
 Usage: python3 pipeline/build_site.py [output_dir]   (default: build/site)
 Standard library only. Output is static HTML and CSS, with no scripts.
 """
+import argparse
 import html
 import json
 import shutil
@@ -232,9 +233,43 @@ def entity_page(d):
     return page(f'/entities/{d["id"]}/', p["short_name"], "\n".join(body))
 
 
-def privacy_rules():
-    text = (ROOT / "data" / "privacy-rules.txt").read_text(encoding="utf-8").strip().splitlines()
-    return "<ol>\n" + "\n".join(f"<li>{e(l.split('. ', 1)[1] if '. ' in l else l)}</li>" for l in text if l.strip()) + "\n</ol>"
+SHARED_PRIVACY_PATH = ROOT / "shared" / "watch-privacy-shared-section.html"
+ABOUT_THIS_SITE = """<section id="about-this-site">
+<h2>About this site</h2>
+
+<h3>What this site is</h3>
+<p>PublicEntityWatch is a fact-first, zero-bias public record of South Africa's public entities. This site covers the major public entities listed in Schedule 2 of the Public Finance Management Act (PFMA), as listed by the National Treasury on 21 November 2025, plus the Passenger Rail Agency of South Africa, the South African National Roads Agency, the Road Accident Fund, the National Student Financial Aid Scheme, the Unemployment Insurance Fund and the State Information Technology Agency. Our methodology is published on the <a href="/method/">Method</a> page.</p>
+
+<h3>Sources</h3>
+<ul>
+<li>Primary sources such as the National Treasury, the Auditor-General of South Africa, tabled annual reports and Parliament. If a figure cannot be found in a primary source, the field shows "not found".</li>
+<li>The PFMA schedules published by the National Treasury on 21 November 2025.</li>
+<li>Tender award records reused from TenderWatch SA, and budget and audit datasets reused from PublicFunds SA, by reference to pinned exports.</li>
+</ul>
+
+<h3>What this site publishes and holds</h3>
+<p>A register of public entities, with each entity's PFMA schedule and item, shareholder or executive department, official website and schedule source, and a page for each entity.</p>
+
+<h3>Names and masking on this site</h3>
+<p>Office holders are named only in their public role. Private persons are not named.</p>
+
+<h3>Scores, ratings and replies</h3>
+<p>This site does not publish scores or ratings. Where an entity has responded to a finding, its response is shown beside the finding.</p>
+
+<h3>Visitor counter on this site</h3>
+<p>This site does not use a visitor counter.</p>
+
+<h3>How long information stays</h3>
+<p>Each build replaces the published pages. Earlier versions stay in the site's repository history. E-mail sent to <a href="mailto:privacy@grokforum.site">privacy@grokforum.site</a> is kept in that mailbox while the request is handled.</p>
+
+<h3>Corrections on this site</h3>
+<p>To ask us to correct or remove an entry, write to <a href="mailto:privacy@grokforum.site">privacy@grokforum.site</a>.</p>
+</section>"""
+
+
+def privacy_body():
+    shared = SHARED_PRIVACY_PATH.read_text(encoding="utf-8")
+    return "<h1>Privacy notice</h1>\n" + shared + "\n" + ABOUT_THIS_SITE
 
 
 def build(out):
@@ -263,7 +298,7 @@ def build(out):
         "index.html": page("/", "Home", f"<h1>{SITE_NAME}</h1>\n{intro}\n<h2>Entities in this first release</h2>\n{table}"),
         "soe/index.html": page("/soe/", "State-owned enterprises", f"<h1>State-owned enterprises and critical national entities</h1>\n{table}"),
         "method/index.html": page("/method/", "Method", METHOD),
-        "privacy/index.html": page("/privacy/", "Privacy", "<h1>Privacy notice</h1>\n<p>This site applies the shared privacy rules for the Watch sites:</p>\n" + privacy_rules() + '\n<p>Corrections and removal requests: <a href="mailto:privacy@grokforum.site">privacy@grokforum.site</a>.</p>'),
+        "privacy/index.html": page("/privacy/", "Privacy", privacy_body()),
     }
     for d in ents:
         pages[f'entities/{d["id"]}/index.html'] = entity_page(d)
@@ -306,6 +341,13 @@ METHOD = """<h1>Method</h1>
 <p>Office holders are named only in their public role. Private persons are not named.</p>"""
 
 
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Build the PublicEntityWatch draft site from data/entities/*.json.")
+    parser.add_argument("output_dir", nargs="?", default=str(ROOT / "build" / "site"), help="directory for the generated site")
+    args = parser.parse_args(argv)
+    print(f"built {build(args.output_dir)} pages")
+    return 0
+
+
 if __name__ == "__main__":
-    target = sys.argv[1] if len(sys.argv) > 1 else ROOT / "build" / "site"
-    print(f"built {build(target)} pages")
+    sys.exit(main())

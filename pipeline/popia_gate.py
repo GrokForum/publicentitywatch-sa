@@ -26,6 +26,7 @@ DEFAULT_SITE = ROOT / "build" / "site"
 BANNED_FILE = Path(__file__).resolve().parent / "banned_terms.sha256"
 SALT_FILE = Path(__file__).resolve().parent / "banned_terms.salt"
 VOCAB_FILE = Path(__file__).resolve().parent / "public_vocabulary.txt"
+CHANGES_VOCAB_FILE = Path(__file__).resolve().parent / "changes_vocabulary.txt"
 HOLDERS_FILE = "public-office-holders.json"
 PRIVACY_EMAIL = "privacy@grokforum.site"
 
@@ -84,9 +85,10 @@ PATTERNS = [
         r"|drafting\s+notes?|internal\s+(?:note|dialogue|discussion)s?|pending\s+review|PASS_WITH_CONCERNS"
         r"|CHANGES_REQUESTED|must-fix|RFC-[A-Z0-9]+|CHG-[A-Z0-9]+|TODO|FIXME|sub-?agents?|orchestrator)\b", re.I)),
 ]
-STAGE_RE = re.compile(r"(?<![A-Za-z])(?:" + "|".join(["wa" + "ve", "pi" + "lot", "sl" + "ice", "ph" + "ase"]) + r")\w*", re.I)
+STAGE_RE = re.compile(r"(?<![A-Za-z])(?:" + "|".join([w + r"\w*" for w in ["wa" + "ve", "pi" + "lot", "sl" + "ice", "ph" + "ase"]] + [r"\s+".join(w) + r"(?![A-Za-z])" for w in ["wa" + "ve", "pi" + "lot", "sl" + "ice", "ph" + "ase"]]) + r")", re.I)
 WORD_RE = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*")
 INITIAL_RE = re.compile(r"\b[A-Za-z]\.\s*[A-Za-z][A-Za-z'’-]+")
+LONE_INITIAL_RE = re.compile(r"(?<![A-Za-z.])[A-Z]\.(?!\s*[A-Za-z])")
 PARTICLE_RE = re.compile(r"\b(?:van der|van den|van de|de la|du|de|van)\s+[A-Za-z][A-Za-z'’-]+", re.I)
 LOWER_HONORIFIC_RE = re.compile(r"\b(?:mr|mrs|ms|miss|mx|dr|prof|adv)\.?\s+[a-z][a-z'’-]+")
 
@@ -143,9 +145,19 @@ def load_banned(path=None):
 
 def load_vocab(path=None):
     path = Path(path or VOCAB_FILE)
+    if not path.is_file():
+        raise FileNotFoundError("public vocabulary missing")
     words = {l.strip().casefold() for l in path.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
     if not words:
         raise ValueError("public vocabulary empty")
+    return words
+
+
+def load_changes_vocab():
+    """Vocabulary for unpublished change records, kept separate from public pages."""
+    if not CHANGES_VOCAB_FILE.is_file():
+        raise FileNotFoundError("change-record vocabulary missing")
+    words = load_vocab(CHANGES_VOCAB_FILE)
     return words
 
 
@@ -268,6 +280,8 @@ def scan_text(text, where, banned, vocab=None, holders=(), page_context="", allo
             add("unlisted word (possible personal name outside a public role)")
         if INITIAL_RE.search(visible) and initials_unapproved(visible, vocab):
             add("initials with a possible personal name")
+        if LONE_INITIAL_RE.search(visible):
+            add("lone initial (possible personal name)")
         if PARTICLE_RE.search(visible) and particles_unapproved(visible, vocab):
             add("name particle with a possible personal name")
         if LOWER_HONORIFIC_RE.search(visible):
@@ -341,7 +355,8 @@ def iter_served(site, site_repo=False):
     errors, excluded = ([], set())
     if site_repo:
         errors, excluded = site_repo_exclusions(site)
-        excluded = excluded | {".git"}
+        # .github holds repository workflow files. Publishing does not serve them.
+        excluded = excluded | {".git", ".github"}
     files = []
     for p in sorted(site.rglob("*")):
         rel = p.relative_to(site)
@@ -477,13 +492,14 @@ def check_data(data_dir=None):
 
 SKIP_REPO_DIRS = {".git", "build", "__pycache__", ".pytest_cache", ".venv"}
 REPO_TEXT = {".md", ".txt", ".json", ".yaml", ".yml", ".py", ".html", ".css", ".ini", ".salt", ".sha256"}
+BINARY_SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".zip", ".gz", ".woff", ".woff2"}
 COMMIT_RE = re.compile(r"(?<![0-9A-Za-z])[0-9a-f]{40}(?![0-9A-Za-z])")
 DECORATOR_RE = re.compile(r"(?m)^([ \t]*)@(?=[A-Za-z_])")
 
 # Only the detector definitions and the tests that exercise those detectors may contain detection examples.
 DETECTOR_EXEMPTIONS = {
     "pipeline/popia_gate.py": {
-        "SHA_RE", "URL_RE", "ZERO_WIDTH", "PATTERNS", "STAGE_RE", "WORD_RE", "INITIAL_RE",
+        "SHA_RE", "URL_RE", "ZERO_WIDTH", "PATTERNS", "STAGE_RE", "WORD_RE", "INITIAL_RE", "LONE_INITIAL_RE",
         "PARTICLE_RE", "LOWER_HONORIFIC_RE", "EMAIL_RE", "HONORIFIC_RE", "CAP_RE",
     },
     "pipeline/site_gate.py": {"INTERNAL_PATTERNS"},
@@ -534,28 +550,31 @@ def check_repo(repo=None):
         return errors or ["no repository files (fails closed)"]
     try:
         banned, vocab, holders = load_banned(), load_vocab(), load_holders()
+        load_salt()
+        changes_vocab = load_changes_vocab()
     except (OSError, ValueError) as exc:
         return errors + [f"POPIA gate configuration unusable: {exc.__class__.__name__} (fails closed)"]
     for path in files:
         rel = path.relative_to(repo).as_posix()
         is_change = "changes" in Path(rel).parts
-        if not is_change and path.suffix.lower() not in REPO_TEXT and path.name not in {"LICENSE", "LICENSE-DATA", "DATA-LICENSE"}:
+        suffix = path.suffix.lower()
+        if not is_change and suffix in BINARY_SUFFIXES:
             continue
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeError):
+            if not is_change and suffix not in REPO_TEXT and path.name not in {"LICENSE", "LICENSE-DATA", "DATA-LICENSE"}:
+                continue
             errors.append(f"{rel}: unreadable file (fails closed)")
             continue
+        if STAGE_RE.search(decode(rel)):
+            errors.append(f"{rel}: internal build-stage wording in file name")
         scanned = without_detector_exemptions(rel, text)
-        if path.suffix.lower() == ".py":
+        if suffix == ".py":
             scanned = DECORATOR_RE.sub(r"\1", scanned)
         if is_change:
-            name_errors = []
-            if STAGE_RE.search(decode(rel)):
-                name_errors.append(f"{rel}: internal build-stage wording in file name")
-            errors += name_errors
             scanned = COMMIT_RE.sub(" ", scanned)
-            found = scan_text(scanned, rel, banned, vocab, holders, decode(text))
+            found = scan_text(scanned, rel, banned, changes_vocab, holders, decode(text))
         else:
             found = []
             if STAGE_RE.search(decode(text)):

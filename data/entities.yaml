@@ -132,7 +132,7 @@ entities:
     schedule_pdf_page: 1
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=1"
     shareholder_or_executive_department: "Department of Defence (2026 Estimates of National Expenditure, Vote 23: Defence, includes management of Denel)"
-    department_source_url: "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=503"
+    department_source_url: "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=505"
     official_website: "https://www.denel.co.za"
     website_check: "HTTP 200 on 2026-12-29"
     latest_annual_report_url: "not found"
