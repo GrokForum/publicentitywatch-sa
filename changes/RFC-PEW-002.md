@@ -23,7 +23,7 @@ Add a read-only pull-request check, correct the Denel department source page, ti
 - .github/workflows/pr-check.yml: builds the site and runs the gates and tests on pull requests, with read-only permissions and pinned actions. It never deploys.
 - .github/CODEOWNERS: names @GrokForum as owner of /.github/.
 - data/entities/schedule-2-denel.json, data/entities.yaml: point the Denel department source to PDF page 505 of the 2026 Estimates of National Expenditure.
-- pipeline/popia_gate.py: catches stage words written with spaces between letters, stage words in file names, and stage words in other text files such as CSV; loads the salt before scanning so a missing salt fails closed; treats a lone initial as a possible personal name; checks unpublished change records against a separate vocabulary; and excludes repository workflow files under .github/ from the served pages of the site repository.
+- pipeline/popia_gate.py: catches release labels written with spaces between letters, release labels in file names, and release labels in other text files such as CSV; loads the salt before scanning so a missing salt fails closed; treats a lone initial as a possible personal name; checks unpublished change records against a separate vocabulary; and excludes repository workflow files under .github/ from the served pages of the site repository.
 - pipeline/site_gate.py: scans excluded change records, with full commit identifiers in those records left out of the word check, and checks that the privacy page contains the shared privacy section once, followed by About this site.
 - pipeline/public_vocabulary.txt: removes job, gates, salt, case, banner, reader, ini and success, and adds ordinary words used by the shared privacy section.
 - pipeline/changes_vocabulary.txt: vocabulary for unpublished change records, including the words removed from the public vocabulary.
@@ -32,6 +32,14 @@ Add a read-only pull-request check, correct the Denel department source page, ti
 - shared/watch-privacy-shared-section.html: the shared privacy section, copied byte for byte.
 - tests/test_build_register.py: compares website, archive copy, acronym and status notes between the YAML register and the JSON records.
 - tests/test_chg002.py: tests for the gate, builder, privacy and register-figure changes.
+
+## Round 2
+- pipeline/popia_gate.py: rejects a standalone initial with or without a full stop, in upper or lower case, including when another word follows. Schedule and annexure labels such as "Schedule A." and "Annexure A" are not treated as initials. The rand amount marker is not treated as an initial. Also catches the release label that was previously omitted, including numbered, spaced and hyphen-split forms, and partial splits. The publisher path in the SABC annual-report URL is not treated as that label. The public vocabulary rejects job, gates, salt, case, banner, reader, ini and success if any of them is added back. Served file and folder names are checked for release labels.
+- pipeline/site_gate.py: fails if the shared privacy section appears on any page other than the privacy page.
+- pipeline/changes_vocabulary.txt: adds ordinary words used by the round 2 notes in this change record.
+- tests/test_chg002.py: tests for the initial variants and schedule-label controls, the privacy-gate call, the vocabulary denylist, the added release-label forms, the shared section on another page, and release labels in served file and folder names.
+- the standard-change record: uses neutral wording for internal release labels.
+- this change record: records round 2.
 
 ## Declared scope: site repository
 - this change record: declares the site repository scope.
@@ -49,8 +57,8 @@ The SABC annual report link stays on HTTP. On 29 December 2026 the HTTP address 
 
 ## Known limits
 - The privacy gate can miss a personal name that is also an ordinary approved word. A lone one-letter initial followed by a full stop is now rejected.
-- Stage words written with spaces are caught when every letter is separated by whitespace. A partial split such as two letters followed by a space and the rest is not treated as a stage word.
-- The site repository check uses the data repository on main once main contains the shared privacy section; until then it uses this change branch of the data repository.
+- Release labels are caught when written as one word, with a number, with spaces between letters, with hyphens between letters, or as a partial split such as two letters, a space and the rest.
+- The site repository check pins the data repository to one commit. A follow-up switches that pin to the data repository main branch after the data pull request is merged.
 - The required status check is not added to the main-branch ruleset in this change. It is added after the check has run on main.
 - Five local file-path values remain in earlier history, under the named exception in the named exception record.
 
@@ -61,4 +69,4 @@ The draft safeguards stay: noindex, the DRAFT banner and robots.txt disallowing 
 The site builds 31 pages; the site, privacy and repository gates report 0 errors; pytest passes.
 
 ## Rollback
-Revert the commits on this branch, or delete the branch. The pre-change commits are bce260556f737dc67d7e19bc99e4d492c9531e9e and 6a52cd660107e852e8f5d536c4fe18e86501e48f.
+Revert the commits on this branch. The pre-change commits are bce260556f737dc67d7e19bc99e4d492c9531e9e and 6a52cd660107e852e8f5d536c4fe18e86501e48f.

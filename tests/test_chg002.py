@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "pipeline"))
 import popia_gate  # noqa: E402
 import site_gate  # noqa: E402
 
-STAGE = "wa" + "ve"
+LABEL = "wa" + "ve"
 
 
 def copy_repo(tmp_path):
@@ -27,19 +27,19 @@ def spaced(word):
 
 def test_spaced_stage_word_is_caught(tmp_path):
     root = copy_repo(tmp_path)
-    (root / "note.md").write_text(spaced(STAGE) + "\n", encoding="utf-8")
+    (root / "note.md").write_text(spaced(LABEL) + "\n", encoding="utf-8")
     assert any("build-stage" in e for e in popia_gate.check_repo(root))
 
 
 def test_stage_word_in_filename_is_caught(tmp_path):
     root = copy_repo(tmp_path)
-    (root / (STAGE + "-note.md")).write_text("Recorded.\n", encoding="utf-8")
+    (root / (LABEL + "-note.md")).write_text("Recorded.\n", encoding="utf-8")
     assert any("file name" in e and "build-stage" in e for e in popia_gate.check_repo(root))
 
 
 def test_stage_word_in_csv_is_caught(tmp_path):
     root = copy_repo(tmp_path)
-    (root / "notes.csv").write_text("label\n" + STAGE + "\n", encoding="utf-8")
+    (root / "notes.csv").write_text("label\n" + LABEL + "\n", encoding="utf-8")
     assert any("notes.csv" in e and "build-stage" in e for e in popia_gate.check_repo(root))
 
 
@@ -92,7 +92,7 @@ def test_site_gate_scans_excluded_change_record(tmp_path):
         if source.exists():
             shutil.copyfile(source, site / name)
     (site / "changes").mkdir()
-    (site / "changes" / "note.md").write_text(STAGE + "\n", encoding="utf-8")
+    (site / "changes" / "note.md").write_text(LABEL + "\n", encoding="utf-8")
     assert any("changes/note.md" in e for e in site_gate.check(site, site_repo=True))
 
 
@@ -143,3 +143,147 @@ def test_shared_privacy_section_is_byte_identical():
     assert page.count(shared) == 1
     assert b'<section id="about-this-site">' in page
     assert page.index(shared) < page.index(b'<section id="about-this-site">')
+
+
+INITIAL_CASES = [
+    "Signed by J. in 2025.",
+    "j.",
+    "J",
+    "z.",
+]
+INITIAL_CONTROLS = [
+    "Schedule A.",
+    "Schedule B.",
+    "Annexure A",
+]
+
+
+def _inject_data(root, text):
+    path = root / "data" / "entities" / "schedule-2-denel.json"
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc["profile"]["status_note"] = text
+    path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize("text", INITIAL_CASES)
+def test_initial_variants_fail_data_build_and_site(tmp_path, text):
+    root = copy_repo(tmp_path)
+    _inject_data(root, text)
+    data = subprocess.run(
+        [sys.executable, str(root / "pipeline" / "popia_gate.py"), "--data", str(root / "data")],
+        capture_output=True, text=True,
+    )
+    assert data.returncode != 0
+    built = subprocess.run(
+        [sys.executable, str(root / "pipeline" / "build_site.py"), str(tmp_path / "built")],
+        cwd=root, capture_output=True, text=True,
+    )
+    assert built.returncode != 0
+    site = tmp_path / "page"
+    import build_site
+    build_site.build(site)
+    page = site / "index.html"
+    page.write_text(page.read_text(encoding="utf-8").replace("</main>", f"<p>{text}</p></main>", 1), encoding="utf-8")
+    gate = subprocess.run(
+        [sys.executable, str(ROOT / "pipeline" / "site_gate.py"), str(site)],
+        capture_output=True, text=True,
+    )
+    assert gate.returncode == 1
+
+
+@pytest.mark.parametrize("text", INITIAL_CONTROLS)
+def test_schedule_labels_are_not_initials(text):
+    banned = popia_gate.load_banned()
+    vocab = popia_gate.load_vocab()
+    assert not popia_gate.lone_initial(text)
+    assert not any("lone initial" in e for e in popia_gate.scan_text(text, "probe", banned, vocab, ()))
+
+
+def test_sabc_source_url_is_not_flagged():
+    url = "http://web.sabc.co.za/digital/" + "st" + "age/Corporate/SABC_AR_2025.pdf"
+    assert not popia_gate.stage_wording(url)
+    record = json.loads((ROOT / "data" / "entities" / "schedule-2-sa-broadcasting-corporation-limited.json").read_text(encoding="utf-8"))
+    assert record["profile"]["annual_report_url"] == url
+    assert popia_gate.check_data() == []
+
+
+def test_privacy_gate_call_is_required(tmp_path):
+    root = copy_repo(tmp_path)
+    site = tmp_path / "site"
+    built = subprocess.run(
+        [sys.executable, str(root / "pipeline" / "build_site.py"), str(site)],
+        cwd=root, capture_output=True, text=True,
+    )
+    assert built.returncode == 0
+    shared = root / "shared" / "watch-privacy-shared-section.html"
+    raw = shared.read_bytes()
+    changed = raw.replace(b"\n", b"\n\n", 1)
+    assert changed != raw
+    shared.write_bytes(changed)
+    page = site / "privacy" / "index.html"
+    page.write_bytes(page.read_bytes().replace(raw, changed, 1))
+    result = subprocess.run(
+        [sys.executable, str(root / "pipeline" / "site_gate.py"), str(site)],
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 1
+    assert "sha256 mismatch" in result.stdout
+
+
+@pytest.mark.parametrize("word", ["job", "gates", "salt", "case", "banner", "reader", "ini", "success"])
+def test_removed_name_like_words_cannot_return(tmp_path, word):
+    root = copy_repo(tmp_path)
+    vocab = root / "pipeline" / "public_vocabulary.txt"
+    vocab.write_text(vocab.read_text(encoding="utf-8") + word + "\n", encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, str(root / "pipeline" / "popia_gate.py"), "--repo", str(root)],
+        capture_output=True, text=True,
+    )
+    assert result.returncode != 0
+    assert "fails closed" in result.stdout
+
+
+def _stage_forms():
+    word = "st" + "age"
+    stem = "wa" + "ve"
+    return [
+        word + " 1",
+        " ".join(word) + " 1",
+        "-".join(stem) + " 1",
+        stem[:2] + " " + stem[2:] + " 1",
+    ]
+
+
+@pytest.mark.parametrize("text", _stage_forms())
+def test_stage_forms_are_caught(tmp_path, text):
+    root = copy_repo(tmp_path)
+    (root / "note.md").write_text(text + "\n", encoding="utf-8")
+    assert any("build-stage" in e for e in popia_gate.check_repo(root))
+
+
+def test_shared_privacy_block_only_on_privacy_page(tmp_path):
+    site = tmp_path / "site"
+    import build_site
+    build_site.build(site)
+    shared = (ROOT / "shared" / "watch-privacy-shared-section.html").read_text(encoding="utf-8")
+    method = site / "method" / "index.html"
+    method.write_text(method.read_text(encoding="utf-8").replace("</main>", shared + "</main>", 1), encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "pipeline" / "site_gate.py"), str(site)],
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 1
+    assert "only on the privacy page" in result.stdout
+
+
+def test_stage_word_in_served_file_and_folder_names(tmp_path):
+    import build_site
+    site = tmp_path / "site"
+    build_site.build(site)
+    (site / (LABEL + ".txt")).write_text("Recorded.\n", encoding="utf-8")
+    folder = site / ("pi" + "lot")
+    folder.mkdir()
+    (folder / "note.html").write_text("<p>Recorded.</p>\n", encoding="utf-8")
+    errors = popia_gate.check_site(site)
+    assert any(LABEL + ".txt" in e and "file name" in e for e in errors)
+    assert any(("pi" + "lot") in e and "file name" in e for e in errors)

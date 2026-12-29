@@ -23,7 +23,7 @@ Routine updates to existing entity data publish after their gates and reviews, w
 2. The data check, privacy gate and site gate report 0 errors. The full test suite passes in the working tree and in a clean export.
 3. The review scan is clean, with the approved identity allowlist. The secret scan reports 0 leaks.
 4. Link check: no new missing pages, and an archived fallback for any host that blocks automated requests.
-5. No internal stage wording in public output.
+5. No internal release wording in public output.
 6. Two independent passing reviews bound to the same head commit. If any personal name or privacy-relevant field changes, a privacy review must also pass.
 
 ## Implementation

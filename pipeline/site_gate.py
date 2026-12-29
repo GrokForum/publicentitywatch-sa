@@ -121,7 +121,7 @@ def scan_excluded_changes(site):
         except (OSError, UnicodeError):
             errors.append(f"{rel}: unreadable file (fails closed)")
             continue
-        if popia_gate.STAGE_RE.search(popia_gate.decode(rel)):
+        if popia_gate.stage_wording(popia_gate.decode(rel)):
             errors.append(f"{rel}: internal build-stage wording in file name")
         scanned = popia_gate.COMMIT_RE.sub(" ", text)
         errors.extend(popia_gate.scan_text(scanned, rel, banned, vocab, holders, popia_gate.decode(text)))
@@ -156,6 +156,17 @@ def check_privacy_page(site):
         errors.append("privacy/index.html: About this site section missing")
     elif shared in text and text.index(shared) > text.index(about):
         errors.append("privacy/index.html: About this site must follow the shared privacy section")
+    for other in sorted(Path(site).rglob("*.html")):
+        rel = other.relative_to(site).as_posix()
+        if rel == "privacy/index.html":
+            continue
+        try:
+            other_text = other.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            errors.append(f"{rel}: unreadable file (fails closed)")
+            continue
+        if shared in other_text:
+            errors.append(f"{rel}: shared privacy section must appear only on the privacy page")
     return errors
 
 

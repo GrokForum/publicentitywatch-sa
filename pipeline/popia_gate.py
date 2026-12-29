@@ -26,6 +26,7 @@ DEFAULT_SITE = ROOT / "build" / "site"
 BANNED_FILE = Path(__file__).resolve().parent / "banned_terms.sha256"
 SALT_FILE = Path(__file__).resolve().parent / "banned_terms.salt"
 VOCAB_FILE = Path(__file__).resolve().parent / "public_vocabulary.txt"
+PUBLIC_VOCAB_DENY = {"job", "gates", "salt", "case", "banner", "reader", "ini", "success"}
 CHANGES_VOCAB_FILE = Path(__file__).resolve().parent / "changes_vocabulary.txt"
 HOLDERS_FILE = "public-office-holders.json"
 PRIVACY_EMAIL = "privacy@grokforum.site"
@@ -85,10 +86,48 @@ PATTERNS = [
         r"|drafting\s+notes?|internal\s+(?:note|dialogue|discussion)s?|pending\s+review|PASS_WITH_CONCERNS"
         r"|CHANGES_REQUESTED|must-fix|RFC-[A-Z0-9]+|CHG-[A-Z0-9]+|TODO|FIXME|sub-?agents?|orchestrator)\b", re.I)),
 ]
-STAGE_RE = re.compile(r"(?<![A-Za-z])(?:" + "|".join([w + r"\w*" for w in ["wa" + "ve", "pi" + "lot", "sl" + "ice", "ph" + "ase"]] + [r"\s+".join(w) + r"(?![A-Za-z])" for w in ["wa" + "ve", "pi" + "lot", "sl" + "ice", "ph" + "ase"]]) + r")", re.I)
+STAGE_WORDS = ["wa" + "ve", "pi" + "lot", "sl" + "ice", "ph" + "ase", "st" + "age"]
+
+
+def _stage_patterns(words):
+    parts = []
+    for word in words:
+        # Compact form, including a following number. A hyphen before the word is not a split.
+        parts.append(r"(?<![A-Za-z0-9_\-])" + word + r"[A-Za-z0-9]*(?![A-Za-z_])")
+        # Every letter separated by spaces, or every letter separated by hyphens.
+        parts.append(r"(?<![A-Za-z0-9_'’])" + r"\s+".join(word) + r"(?![A-Za-z])")
+        parts.append(r"(?<![A-Za-z0-9_'’])" + r"\-".join(word) + r"(?![A-Za-z])")
+        # Partial splits: the letters stay in order, with whitespace between at least two chunks.
+        n = len(word)
+        for mask in range(1, 1 << (n - 1)):
+            chunks = []
+            current = word[0]
+            for i in range(n - 1):
+                if mask & (1 << i):
+                    chunks.append(current)
+                    current = word[i + 1]
+                else:
+                    current += word[i + 1]
+            chunks.append(current)
+            if len(chunks) == n:
+                continue
+            parts.append(r"(?<![A-Za-z0-9_'’])" + r"\s+".join(chunks) + r"(?![A-Za-z])")
+    return parts
+
+
+STAGE_RE = re.compile(r"(?:" + "|".join(_stage_patterns(STAGE_WORDS)) + r")", re.I)
+SABC_STAGE_PATH = re.compile(r"https?://web\.sabc\.co\.za/digital/st" + r"age/", re.I)
+
+
+def stage_wording(text):
+    """True when internal release wording is present, ignoring the publisher path in the SABC annual-report URL."""
+    return bool(STAGE_RE.search(SABC_STAGE_PATH.sub(" ", text)))
+
 WORD_RE = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*")
 INITIAL_RE = re.compile(r"\b[A-Za-z]\.\s*[A-Za-z][A-Za-z'’-]+")
-LONE_INITIAL_RE = re.compile(r"(?<![A-Za-z.])[A-Z]\.(?!\s*[A-Za-z])")
+LONE_INITIAL_RE = re.compile(r"(?<![A-Za-z0-9.])[A-Za-z]\.")
+DOTLESS_INITIAL_RE = re.compile(r"(?<![A-Za-z0-9.'’\-])[B-HJ-Z](?![A-Za-z0-9.'’\-&])")
+LABEL_BEFORE_INITIAL_RE = re.compile(r"(?i)\b(?:schedule|annexure|annex|appendix|part)\s+$")
 PARTICLE_RE = re.compile(r"\b(?:van der|van den|van de|de la|du|de|van)\s+[A-Za-z][A-Za-z'’-]+", re.I)
 LOWER_HONORIFIC_RE = re.compile(r"\b(?:mr|mrs|ms|miss|mx|dr|prof|adv)\.?\s+[a-z][a-z'’-]+")
 
@@ -150,6 +189,8 @@ def load_vocab(path=None):
     words = {l.strip().casefold() for l in path.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
     if not words:
         raise ValueError("public vocabulary empty")
+    if path.resolve() == VOCAB_FILE.resolve() and words & PUBLIC_VOCAB_DENY:
+        raise ValueError("public vocabulary contains a reserved name-like word")
     return words
 
 
@@ -256,7 +297,7 @@ def scan_text(text, where, banned, vocab=None, holders=(), page_context="", allo
     salt = load_salt()
     if any(term_digest(g, salt) in banned for g in grams):
         add("internal name")
-    if STAGE_RE.search(t):
+    if stage_wording(t):
         add("internal build-stage wording")
 
     if not names:
@@ -280,7 +321,7 @@ def scan_text(text, where, banned, vocab=None, holders=(), page_context="", allo
             add("unlisted word (possible personal name outside a public role)")
         if INITIAL_RE.search(visible) and initials_unapproved(visible, vocab):
             add("initials with a possible personal name")
-        if LONE_INITIAL_RE.search(visible):
+        if lone_initial(visible):
             add("lone initial (possible personal name)")
         if PARTICLE_RE.search(visible) and particles_unapproved(visible, vocab):
             add("name particle with a possible personal name")
@@ -290,6 +331,18 @@ def scan_text(text, where, banned, vocab=None, holders=(), page_context="", allo
             if url_path_unapproved(url, vocab):
                 add("unlisted word in a URL path (possible personal name)")
     return out
+
+
+def lone_initial(text):
+    """A standalone initial, with or without a dot, other than a schedule-style label."""
+    for pat in (LONE_INITIAL_RE, DOTLESS_INITIAL_RE):
+        for m in pat.finditer(text):
+            if LABEL_BEFORE_INITIAL_RE.search(text[:m.start()]):
+                continue
+            if m.group(0) == "R" and re.match(r"\s+(?:billion|million|thousand)\b", text[m.end():], re.I):
+                continue
+            return True
+    return False
 
 
 def word_ok(word, vocab):
@@ -362,6 +415,8 @@ def iter_served(site, site_repo=False):
         rel = p.relative_to(site)
         if rel.parts[0] in excluded:
             continue
+        if stage_wording(decode(rel.as_posix())):
+            errors.append(f"{rel.as_posix()}: internal build-stage wording in file name")
         if p.is_symlink():
             errors.append(f"{rel.as_posix()}: symbolic link (fails closed)")
         elif p.is_file():
@@ -567,9 +622,12 @@ def check_repo(repo=None):
                 continue
             errors.append(f"{rel}: unreadable file (fails closed)")
             continue
-        if STAGE_RE.search(decode(rel)):
+        if stage_wording(decode(rel)):
             errors.append(f"{rel}: internal build-stage wording in file name")
         scanned = without_detector_exemptions(rel, text)
+        if rel in {"pipeline/public_vocabulary.txt", "pipeline/changes_vocabulary.txt"}:
+            # The word lists may contain the ordinary word that also names an internal release label.
+            scanned = "\n".join("" if line.strip().casefold() == "st" + "age" else line for line in scanned.splitlines())
         if suffix == ".py":
             scanned = DECORATOR_RE.sub(r"\1", scanned)
         if is_change:
@@ -577,7 +635,7 @@ def check_repo(repo=None):
             found = scan_text(scanned, rel, banned, changes_vocab, holders, decode(text))
         else:
             found = []
-            if STAGE_RE.search(decode(text)):
+            if rel not in {"pipeline/public_vocabulary.txt", "pipeline/changes_vocabulary.txt"} and stage_wording(decode(text)):
                 found.append(f"{rel}: internal build-stage wording")
             found += scan_text(scanned, rel, banned, None, holders, decode(text))
         errors += found
