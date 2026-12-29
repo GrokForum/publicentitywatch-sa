@@ -9,7 +9,8 @@ Exits 1 if: a required file is missing; a page lacks an effective
 banner; robots.txt does not disallow all crawling; the shared footer lines
 are missing or out of order; changes/ or STATUS.md is inside the site; an
 internal link is broken; a page contains a script; or public text contains
-a local path or internal process wording.
+a local path or internal process wording; or the shared privacy section
+is missing or differs from its pinned version.
 """
 import json
 import re
@@ -137,6 +138,7 @@ def check(site, site_repo=False):
     except (OSError, ValueError):
         errors.append("manifest.json: missing or invalid JSON")
     errors.extend(popia_gate.check_site(site, site_repo=site_repo))
+    errors.extend(check_shared_privacy(site))
     robots = site / "robots.txt"
     if not robots.is_file():
         errors.append("robots.txt missing")
@@ -191,17 +193,6 @@ def check(site, site_repo=False):
     return errors
 
 
-if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "--site-repo":
-        errs = check(sys.argv[2], site_repo=True)
-    else:
-        errs = check(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_SITE)
-    for x in errs:
-        print("FAIL", x)
-    print(f"site gate: {len(errs)} error(s)")
-    sys.exit(1 if errs else 0)
-
-
 def check_shared_privacy(site):
     import hashlib
     from pathlib import Path
@@ -211,10 +202,24 @@ def check_shared_privacy(site):
     raw = shared_path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != "53ed3da8555d18ea0f6153fb1f8546fcf74399561517f2995045c2c502a0896b":
         return ["shared/watch-privacy-shared-section.html: sha256 mismatch"]
-    text = (Path(site) / "privacy" / "index.html").read_text(encoding="utf-8")
+    try:
+        text = (Path(site) / "privacy" / "index.html").read_bytes().decode("utf-8")
+    except (OSError, UnicodeError):
+        return ["privacy/index.html: missing or unreadable"]
     shared_text = raw.decode("utf-8")
     if text.count(shared_text) != 1 or '<section id="about-this-site">' not in text:
         return ["privacy/index.html: shared privacy section missing or duplicated"]
     if text.index(shared_text) > text.index('<section id="about-this-site">'):
         return ["privacy/index.html: shared privacy section must precede about-this-site"]
     return []
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--site-repo":
+        errs = check(sys.argv[2], site_repo=True)
+    else:
+        errs = check(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_SITE)
+    for x in errs:
+        print("FAIL", x)
+    print(f"site gate: {len(errs)} error(s)")
+    sys.exit(1 if errs else 0)

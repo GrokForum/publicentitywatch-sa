@@ -254,19 +254,19 @@ def build(out):
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
     ents = load_entities()
     table = entity_table(ents)
-    intro = ("<p>A fact-first, zero-bias public record of South Africa&#x27;s public entities. Wave 1 covers the major public entities "
+    intro = ("<p>A fact-first, zero-bias public record of South Africa&#x27;s public entities. This site covers the major public entities "
              "listed in Schedule 2 of the Public Finance Management Act (PFMA), as listed by the National Treasury on 21 November 2025, "
              "plus the Passenger Rail Agency of South Africa, the South African National Roads Agency, the Road Accident Fund, the National "
              "Student Financial Aid Scheme, the Unemployment Insurance Fund and the State Information Technology Agency.</p>")
     pages = {
-        "index.html": page("/", "Home", f"<h1>{SITE_NAME}</h1>\n{intro}\n<h2>Wave 1 entities</h2>\n{table}"),
-        "soe/index.html": page("/soe/", "State-owned enterprises", f"<h1>State-owned enterprises and critical national entities (Wave 1)</h1>\n{table}"),
+        "index.html": page("/", "Home", f"<h1>{SITE_NAME}</h1>\n{intro}\n<h2>Public entities</h2>\n{table}"),
+        "soe/index.html": page("/soe/", "State-owned enterprises", f"<h1>State-owned enterprises and critical national entities</h1>\n{table}"),
         "method/index.html": page("/method/", "Method", METHOD),
         "privacy/index.html": page("/privacy/", "Privacy", "<h1>Privacy notice</h1>\n" + SHARED_PRIVACY_PATH.read_text(encoding="utf-8") + "\n" + """<section id="about-this-site">
 <h2>About this site</h2>
 
 <h3>What this site is</h3>
-<p>PublicEntityWatch is a fact-first, zero-bias public record of South Africa's public entities. Wave 1 covers the major public entities listed in Schedule 2 of the Public Finance Management Act (PFMA), as listed by the National Treasury on 21 November 2025, plus the Passenger Rail Agency of South Africa, the South African National Roads Agency, the Road Accident Fund, the National Student Financial Aid Scheme, the Unemployment Insurance Fund and the State Information Technology Agency. Our methodology is published on the <a href="/method/">Method</a> page.</p>
+<p>PublicEntityWatch is a fact-first, zero-bias public record of South Africa's public entities. This site covers the major public entities listed in Schedule 2 of the Public Finance Management Act (PFMA), as listed by the National Treasury on 21 November 2025, plus the Passenger Rail Agency of South Africa, the South African National Roads Agency, the Road Accident Fund, the National Student Financial Aid Scheme, the Unemployment Insurance Fund and the State Information Technology Agency. Our methodology is published on the <a href="/method/">Method</a> page.</p>
 
 <h3>Sources</h3>
 <ul>
