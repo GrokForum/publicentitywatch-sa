@@ -80,6 +80,20 @@ def label(v):
     return f'<span class="label">{e(v)}</span>' if v in LABELS else nf()
 
 
+
+SHARED_PRIVACY_PATH = ROOT / "shared" / "watch-privacy-shared-section.html"
+GC_ENABLED = False  # stays off while site is not live
+
+def gc_pixel(path: str) -> str:
+    if not GC_ENABLED:
+        return ""
+    norm = "/404/" if path == "/404.html" else path
+    if not norm.startswith("/"):
+        norm = "/" + norm
+    if not norm.endswith("/"):
+        norm = norm + "/"
+    return f'<img src="https://grokforum.goatcounter.com/count?p=/entitywatch{norm}" alt="" width="1" height="1">'
+
 def page(path, title, body):
     nav = "".join(
         f'<li><a href="{h}"{" aria-current=\"page\"" if h == path else ""}>{e(t)}</a></li>' for h, t in NAV
@@ -90,7 +104,7 @@ def page(path, title, body):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self' https://grokforum.goatcounter.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="/assets/site.css">
 <title>DRAFT · {e(title)} · {SITE_NAME}</title>
@@ -248,7 +262,38 @@ def build(out):
         "index.html": page("/", "Home", f"<h1>{SITE_NAME}</h1>\n{intro}\n<h2>Wave 1 entities</h2>\n{table}"),
         "soe/index.html": page("/soe/", "State-owned enterprises", f"<h1>State-owned enterprises and critical national entities (Wave 1)</h1>\n{table}"),
         "method/index.html": page("/method/", "Method", METHOD),
-        "privacy/index.html": page("/privacy/", "Privacy", "<h1>Privacy notice</h1>\n<p>This site applies the shared privacy rules for the Watch sites:</p>\n" + privacy_rules() + '\n<p>Corrections and removal requests: <a href="mailto:privacy@grokforum.site">privacy@grokforum.site</a>.</p>'),
+        "privacy/index.html": page("/privacy/", "Privacy", "<h1>Privacy notice</h1>\n" + SHARED_PRIVACY_PATH.read_text(encoding="utf-8") + "\n" + """<section id="about-this-site">
+<h2>About this site</h2>
+
+<h3>What this site is</h3>
+<p>PublicEntityWatch is a fact-first, zero-bias public record of South Africa's public entities. Wave 1 covers the major public entities listed in Schedule 2 of the Public Finance Management Act (PFMA), as listed by the National Treasury on 21 November 2025, plus the Passenger Rail Agency of South Africa, the South African National Roads Agency, the Road Accident Fund, the National Student Financial Aid Scheme, the Unemployment Insurance Fund and the State Information Technology Agency. Our methodology is published on the <a href="/method/">Method</a> page.</p>
+
+<h3>Sources</h3>
+<ul>
+<li>Primary sources such as the National Treasury, the Auditor-General of South Africa, tabled annual reports and Parliament. If a figure cannot be found in a primary source, the field shows "not found".</li>
+<li>The PFMA schedules published by the National Treasury on 21 November 2025.</li>
+<li>Tender award records reused from TenderWatch SA, and budget and audit datasets reused from PublicFunds SA, by reference to pinned exports.</li>
+</ul>
+
+<h3>What this site publishes and holds</h3>
+<p>A register of public entities, with each entity's PFMA schedule and item, shareholder or executive department, official website and schedule source, and a page for each entity.</p>
+
+<h3>Names and masking on this site</h3>
+<p>Office holders are named only in their public role. Private persons are not named.</p>
+
+<h3>Scores, ratings and replies</h3>
+<p>This site does not publish scores or ratings. Where an entity has responded to a finding, its response is shown beside the finding.</p>
+
+<h3>Visitor counter on this site</h3>
+<p>This site does not use the visitor counter while it is not live.</p>
+
+<h3>How long information stays</h3>
+<p>Each build replaces the published pages. Earlier versions stay in the site's repository history. E-mail sent to <a href="mailto:privacy@grokforum.site">privacy@grokforum.site</a> is kept in that mailbox while the request is handled.</p>
+
+<h3>Corrections on this site</h3>
+<p>To ask us to correct or remove an entry, write to <a href="mailto:privacy@grokforum.site">privacy@grokforum.site</a>.</p>
+</section>
+"""),
     }
     for d in ents:
         pages[f'entities/{d["id"]}/index.html'] = entity_page(d)

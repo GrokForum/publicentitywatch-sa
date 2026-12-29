@@ -228,6 +228,7 @@ def test_data_mutations_fail_and_stop_build(site, tmp_path, monkeypatch, value, 
     # Use a separate copy of the repository so the real data is never changed.
     root = tmp_path / "repo"
     shutil.copytree(ROOT / "data", root / "data")
+    shutil.copytree(ROOT / "shared", root / "shared")
     shutil.copytree(ROOT / "pipeline", root / "pipeline", ignore=shutil.ignore_patterns("__pycache__"))
     for name in ("LICENSE", "LICENSE-DATA"):
         shutil.copyfile(ROOT / name, root / name)
@@ -252,6 +253,7 @@ def test_data_mutations_fail_and_stop_build(site, tmp_path, monkeypatch, value, 
 def test_private_name_in_data_stops_build_and_removes_output(tmp_path):
     root = tmp_path / "repo"
     shutil.copytree(ROOT / "data", root / "data")
+    shutil.copytree(ROOT / "shared", root / "shared")
     shutil.copytree(ROOT / "pipeline", root / "pipeline", ignore=shutil.ignore_patterns("__pycache__"))
     p = root / "data" / "entities" / "schedule-2-eskom.json"
     doc = json.loads(p.read_text(encoding="utf-8"))

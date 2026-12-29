@@ -200,3 +200,21 @@ if __name__ == "__main__":
         print("FAIL", x)
     print(f"site gate: {len(errs)} error(s)")
     sys.exit(1 if errs else 0)
+
+
+def check_shared_privacy(site):
+    import hashlib
+    from pathlib import Path
+    shared_path = Path(__file__).resolve().parent.parent / "shared" / "watch-privacy-shared-section.html"
+    if not shared_path.is_file():
+        return ["shared/watch-privacy-shared-section.html: missing"]
+    raw = shared_path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != "53ed3da8555d18ea0f6153fb1f8546fcf74399561517f2995045c2c502a0896b":
+        return ["shared/watch-privacy-shared-section.html: sha256 mismatch"]
+    text = (Path(site) / "privacy" / "index.html").read_text(encoding="utf-8")
+    shared_text = raw.decode("utf-8")
+    if text.count(shared_text) != 1 or '<section id="about-this-site">' not in text:
+        return ["privacy/index.html: shared privacy section missing or duplicated"]
+    if text.index(shared_text) > text.index('<section id="about-this-site">'):
+        return ["privacy/index.html: shared privacy section must precede about-this-site"]
+    return []
