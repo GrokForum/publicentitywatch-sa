@@ -33,13 +33,13 @@ Add a read-only pull-request check, correct the Denel department source page, ti
 - tests/test_build_register.py: compares website, archive copy, acronym and status notes between the YAML register and the JSON records.
 - tests/test_chg002.py: tests for the gate, builder, privacy and register-figure changes.
 
-## Round 2
+## Further checks
 - pipeline/popia_gate.py: rejects a standalone initial with or without a full stop, in upper or lower case, including when another word follows. Schedule and annexure labels such as "Schedule A." and "Annexure A" are not treated as initials. The rand amount marker is not treated as an initial. Also catches the release label that was previously omitted, including numbered, spaced and hyphen-split forms, and partial splits. The publisher path in the SABC annual-report URL is not treated as that label. The public vocabulary rejects job, gates, salt, case, banner, reader, ini and success if any of them is added back. Served file and folder names are checked for release labels.
 - pipeline/site_gate.py: fails if the shared privacy section appears on any page other than the privacy page.
-- pipeline/changes_vocabulary.txt: adds ordinary words used by the round 2 notes in this change record.
+- pipeline/changes_vocabulary.txt: adds ordinary words used by the further notes in this change record.
 - tests/test_chg002.py: tests for the initial variants and schedule-label controls, the privacy-gate call, the vocabulary denylist, the added release-label forms, the shared section on another page, and release labels in served file and folder names.
 - the standard-change record: uses neutral wording for internal release labels.
-- this change record: records round 2.
+- this change record: records the further checks.
 
 ## Declared scope: site repository
 - this change record: declares the site repository scope.
