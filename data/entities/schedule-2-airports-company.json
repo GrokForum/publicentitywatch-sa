@@ -1,0 +1,32 @@
+{
+  "schema": "pew.entity/v1",
+  "as_of": "2026-12-29",
+  "id": "schedule-2-airports-company",
+  "profile": {
+    "name": "Airports Company",
+    "short_name": "ACSA",
+    "type_or_schedule": "PFMA Schedule 2 (Major Public Entity)",
+    "schedule_item_number": 2,
+    "parent_department": null,
+    "parent_department_source_url": null,
+    "website": "https://www.airports.co.za",
+    "annual_report_url": null,
+    "source_url": "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=1",
+    "tier": "wave1"
+  },
+  "status_notes": [],
+  "mandate": {
+    "text": null,
+    "label": null,
+    "source_url": null
+  },
+  "finances_and_guarantees": [],
+  "audit_outcomes": [],
+  "tenders": [],
+  "budgets": [],
+  "oversight": [],
+  "siu_proclamations": [],
+  "zondo_findings": [],
+  "operating_kpis": [],
+  "entity_response": []
+}

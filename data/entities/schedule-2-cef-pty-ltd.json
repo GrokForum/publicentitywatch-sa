@@ -1,0 +1,32 @@
+{
+  "schema": "pew.entity/v1",
+  "as_of": "2026-12-29",
+  "id": "schedule-2-cef-pty-ltd",
+  "profile": {
+    "name": "CEF (Pty) Ltd",
+    "short_name": "CEF",
+    "type_or_schedule": "PFMA Schedule 2 (Major Public Entity)",
+    "schedule_item_number": 6,
+    "parent_department": "Mineral and Petroleum Resources portfolio (grouped under this portfolio heading by the Auditor-General)",
+    "parent_department_source_url": "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=153",
+    "website": "https://www.cefgroup.co.za",
+    "annual_report_url": null,
+    "source_url": "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=1",
+    "tier": "wave1"
+  },
+  "status_notes": [],
+  "mandate": {
+    "text": null,
+    "label": null,
+    "source_url": null
+  },
+  "finances_and_guarantees": [],
+  "audit_outcomes": [],
+  "tenders": [],
+  "budgets": [],
+  "oversight": [],
+  "siu_proclamations": [],
+  "zondo_findings": [],
+  "operating_kpis": [],
+  "entity_response": []
+}

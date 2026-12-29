@@ -1,0 +1,32 @@
+{
+  "schema": "pew.entity/v1",
+  "as_of": "2026-12-29",
+  "id": "schedule-3a-the-south-african-national-roads-agency-soc-ltd",
+  "profile": {
+    "name": "The South African National Roads Agency SOC Ltd",
+    "short_name": "SANRAL",
+    "type_or_schedule": "PFMA Schedule 3A (National Public Entity)",
+    "schedule_item_number": 146,
+    "parent_department": null,
+    "parent_department_source_url": null,
+    "website": "https://www.nra.co.za",
+    "annual_report_url": null,
+    "source_url": "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=5",
+    "tier": "wave1"
+  },
+  "status_notes": [],
+  "mandate": {
+    "text": null,
+    "label": null,
+    "source_url": null
+  },
+  "finances_and_guarantees": [],
+  "audit_outcomes": [],
+  "tenders": [],
+  "budgets": [],
+  "oversight": [],
+  "siu_proclamations": [],
+  "zondo_findings": [],
+  "operating_kpis": [],
+  "entity_response": []
+}

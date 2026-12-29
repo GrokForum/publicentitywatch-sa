@@ -1,0 +1,62 @@
+{
+  "schema": "pew.reuse/v1",
+  "checked_on": "2026-12-29",
+  "rule": "Sibling exports are reused by reference and pinned by SHA-256. Nothing is re-ingested or copied into this repository.",
+  "exports": [
+    {
+      "source": "TenderWatch SA",
+      "repo": "GrokForum/tenderwatch-sa",
+      "local_path": "/workspace/tenderwatch-sa/data/local/warehouse/national_all.jsonl",
+      "repo_commit": "8dd51a7",
+      "sha256": "18ada231700f0d473e5672b63dd4a11d737289f0c5a413c0b459c3e035aa47b0",
+      "format": "JSON Lines; one award-supplier row per line; fields include buyer_name, supplier_name, value_amount, award_date, source_url, fact_label",
+      "rows": 9260,
+      "use": "tenders section, indexed by buyer_name",
+      "tracked_in_git": false
+    },
+    {
+      "source": "TenderWatch SA",
+      "repo": "GrokForum/tenderwatch-sa",
+      "local_path": "/workspace/tenderwatch-sa/data/local/export/public_awards.jsonl",
+      "repo_commit": "8dd51a7",
+      "sha256": "f0f08aa07e3c51b7e2b2956bbc1d6bd9b9567327572423c7bd4db6ff44eca6b5",
+      "format": "JSON Lines",
+      "rows": 291,
+      "use": "not used: all 291 rows are City of Cape Town awards",
+      "tracked_in_git": false
+    },
+    {
+      "source": "PublicFunds SA",
+      "repo": "GrokForum/publicfunds-data",
+      "local_path": "/workspace/publicfunds-data/data/staging/staging__agsa_opinion.jsonl",
+      "repo_commit": "03a5015",
+      "sha256": "7b7c4823baa6cc03b5b3a33633d74525340cabde7eca847fc27b610f11268a5b",
+      "format": "JSON Lines; fields regime, auditee, fy_label, audit_opinion, source_locator",
+      "rows": 5668,
+      "use": "AGSA audit opinions; PFMA coverage is 2019-20 to 2023-24 only, so 2024-25 outcomes are not in this export",
+      "tracked_in_git": false
+    },
+    {
+      "source": "PublicFunds SA",
+      "repo": "GrokForum/publicfunds-data",
+      "local_path": "/workspace/publicfunds-data/data/staging/staging__agsa_uifw.jsonl",
+      "repo_commit": "03a5015",
+      "sha256": "54133aeec8929bdb8c68ab61ac4794279e24ed297db979bf0d5ee83ec5e2b8cc",
+      "format": "JSON Lines",
+      "rows": 3342,
+      "use": "unauthorised, irregular and fruitless and wasteful expenditure",
+      "tracked_in_git": false
+    },
+    {
+      "source": "PublicFunds SA",
+      "repo": "GrokForum/publicfunds-data",
+      "local_path": "/workspace/publicfunds-data/data/staging/staging__nt_bva.jsonl",
+      "repo_commit": "03a5015",
+      "sha256": "129fd7939c7c284d509cbc207875b72efe5cb6ac6719d399d739e18756f21f88",
+      "format": "JSON Lines; national department budget versus actual",
+      "rows": 139463,
+      "use": "budgets section; no rows naming Wave 1 entities were found",
+      "tracked_in_git": false
+    }
+  ]
+}

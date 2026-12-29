@@ -1,0 +1,198 @@
+{
+  "schema": "pew.entity/v1",
+  "as_of": "2026-12-29",
+  "id": "schedule-2-eskom",
+  "profile": {
+    "name": "ESKOM",
+    "short_name": "Eskom",
+    "legal_name": "Eskom Holdings SOC Ltd",
+    "type_or_schedule": "PFMA Schedule 2 (Major Public Entity)",
+    "schedule_item_number": 9,
+    "parent_department": "Department of Electricity and Energy (acts as representative of the shareholder, the South African Government)",
+    "parent_department_source_url": "https://www.eskom.co.za/wp-content/uploads/2026/09/Eskom-integrated-report-August-2026.pdf#page=5",
+    "website": "https://www.eskom.co.za",
+    "annual_report_url": "https://www.eskom.co.za/wp-content/uploads/2026/09/Eskom-integrated-report-August-2026.pdf",
+    "annual_report_note": "Integrated report for the year ended 31 March 2026; annual financial statements for the same year: https://www.eskom.co.za/wp-content/uploads/2026/09/Eskom-annual-financial-statements-2026-August.pdf",
+    "source_url": "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=1",
+    "tier": "wave1-pilot"
+  },
+  "status_notes": [],
+  "mandate": {
+    "text": "Eskom Holdings SOC Ltd is South Africa’s national electricity utility, supplying power by generating, transmitting and distributing electricity, also purchasing power from independent producers (IPPs) and trading regionally.",
+    "quote": true,
+    "label": "Proven",
+    "source_url": "https://www.eskom.co.za/wp-content/uploads/2026/09/Eskom-integrated-report-August-2026.pdf#page=6",
+    "source_locator": "Integrated report 2026, PDF page 6, 'Who we are'"
+  },
+  "mandate_secondary": {
+    "text": "Eskom’s mandate is to generate, transmit and distribute electricity in an efficient, sustainable and cost-effective manner to support South Africa’s economic and social development.",
+    "quote": true,
+    "label": "Proven",
+    "source_url": "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=162",
+    "source_locator": "AGSA PFMA general report 2024-25, PDF page 162 (printed page 158)"
+  },
+  "finances_and_guarantees": [
+    {
+      "fy": "2024/25",
+      "metric": "Revenue",
+      "value": "R340.9 billion",
+      "label": "Proven",
+      "source_url": "https://www.treasury.gov.za/BudgetNational/2026_Review_chapter_8.pdf#page=5",
+      "source_locator": "Budget Review 2026, Chapter 8, PDF page 5 (printed page 81)"
+    },
+    {
+      "fy": "2024/25",
+      "metric": "Net profit for the year",
+      "value": "R16 billion",
+      "label": "Proven",
+      "source_url": "https://www.treasury.gov.za/BudgetNational/2026_Review_chapter_8.pdf#page=5",
+      "source_locator": "Budget Review 2026, Chapter 8, PDF page 5 (printed page 81)"
+    },
+    {
+      "fy": "2024/25",
+      "metric": "Debt",
+      "value": "R372.7 billion (down from R412.2 billion)",
+      "label": "Proven",
+      "source_url": "https://www.treasury.gov.za/BudgetNational/2026_Review_chapter_8.pdf#page=5",
+      "source_locator": "Budget Review 2026, Chapter 8, PDF page 5 (printed page 81)"
+    },
+    {
+      "fy": "2024/25",
+      "metric": "Total municipal arrears",
+      "value": "R94.6 billion (from R74.4 billion in the prior financial year)",
+      "label": "Proven",
+      "source_url": "https://www.treasury.gov.za/BudgetNational/2026_Review_chapter_8.pdf#page=5",
+      "source_locator": "Budget Review 2026, Chapter 8, PDF page 5 (printed page 81)"
+    },
+    {
+      "fy": "arrangement as at February 2026",
+      "metric": "Eskom debt-relief arrangement",
+      "value": "R230 billion in total, down from the initial R254 billion; R140 billion disbursed to date; a further R80 billion to be disbursed by March 2026 and R10 billion in 2028/29",
+      "label": "Proven",
+      "source_url": "https://www.treasury.gov.za/BudgetNational/2026_Review_chapter_8.pdf#page=5",
+      "source_locator": "Budget Review 2026, Chapter 8, PDF page 5 (printed page 81)"
+    },
+    {
+      "fy": "2024/25",
+      "metric": "Government guarantee",
+      "value": "R326.6 billion",
+      "label": "Proven",
+      "source_url": "https://www.treasury.gov.za/documents/National%20Budget/2026/review/FullBR.pdf#page=106",
+      "source_locator": "Budget Review 2026, Chapter 7, Table 7.10, PDF page 106 (printed page 77)"
+    },
+    {
+      "fy": "2024/25",
+      "metric": "Government guarantee exposure",
+      "value": "R352.6 billion",
+      "label": "Proven",
+      "source_url": "https://www.treasury.gov.za/documents/National%20Budget/2026/review/FullBR.pdf#page=106",
+      "source_locator": "Budget Review 2026, Chapter 7, Table 7.10, PDF page 106 (printed page 77)"
+    },
+    {
+      "fy": "2025/26 (projected)",
+      "metric": "Government guarantee / exposure",
+      "value": "R328.0 billion guarantee; R333.8 billion exposure",
+      "label": "Proven",
+      "source_url": "https://www.treasury.gov.za/documents/National%20Budget/2026/review/FullBR.pdf#page=106",
+      "source_locator": "Budget Review 2026, Chapter 7, Table 7.10, PDF page 106 (printed page 77)"
+    },
+    {
+      "fy": "2024-25",
+      "metric": "Guarantees provided (AGSA)",
+      "value": "R326,58 billion, with exposure of R352,60 billion",
+      "label": "Proven",
+      "source_url": "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=162",
+      "source_locator": "AGSA PFMA general report 2024-25, PDF page 162 (printed page 158)"
+    },
+    {
+      "fy": "2025/26",
+      "metric": "Government guarantees on borrowings (Eskom annual financial statements)",
+      "value": "Government guarantees of R329 billion (initially R350 billion) on borrowings issued before 31 March 2023 remain in place until the guaranteed debt is settled.",
+      "quote": true,
+      "label": "Proven",
+      "source_url": "https://www.eskom.co.za/wp-content/uploads/2026/09/Eskom-annual-financial-statements-2026-August.pdf#page=45",
+      "source_locator": "Annual financial statements 2026, PDF page 45, going-concern note"
+    }
+  ],
+  "audit_outcomes": [
+    {
+      "fy": "2025/26",
+      "auditor": "Deloitte & Touche (external auditor appointed from 2022; Eskom is audited by private sector auditors under section 4(3) of the Public Audit Act, per AGSA)",
+      "opinion": "Qualified opinion",
+      "basis": "Irregular expenditure: the public entity did not fully record irregular expenditure in note 52.1, as required by section 55(2)(b)(i) of the PFMA. Disclosed irregular expenditure stated at R4 907 million (2025: R10 874 million restated) consolidated and R3 525 million (2025: R9 416 million restated) separate.",
+      "going_concern": "Material uncertainty related to going concern; the opinion is not modified in respect of this matter.",
+      "label": "Proven",
+      "source_url": "https://www.eskom.co.za/wp-content/uploads/2026/09/Eskom-annual-financial-statements-2026-August.pdf#page=14",
+      "source_locator": "Annual financial statements 2026, independent auditor's report, PDF pages 14-15 (printed pages 12-13); auditor named on PDF pages 5 and 25"
+    },
+    {
+      "fy": "2024-25",
+      "auditor": "Reported by the Auditor-General (Eskom audited by private sector auditors)",
+      "opinion": "Qualified with findings (9 years)",
+      "basis": "Financial statements submitted with material misstatements; material findings on the performance report; twelve material compliance findings.",
+      "submission_status": "Audit late due to delays experienced during the audit process; outcome included although finalised after the 15 September 2025 cut-off.",
+      "label": "Proven",
+      "source_url": "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=162",
+      "source_locator": "AGSA PFMA general report 2024-25, PDF page 162 (printed page 158); lateness on PDF page 154 (printed page 150)"
+    },
+    {
+      "fy": "2024-25",
+      "auditor": "Reported by the Auditor-General",
+      "opinion": "Irregular expenditure R2,43 billion (qualified on completeness of irregular expenditure disclosed); fruitless and wasteful expenditure R0,02 billion",
+      "label": "Proven",
+      "source_url": "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=162",
+      "source_locator": "AGSA PFMA general report 2024-25, PDF page 162 (printed page 158)"
+    }
+  ],
+  "tenders": [],
+  "tenders_ref": {
+    "source": "tenderwatch-sa",
+    "export": "data/local/warehouse/national_all.jsonl",
+    "export_sha256": "18ada231700f0d473e5672b63dd4a11d737289f0c5a413c0b459c3e035aa47b0",
+    "buyer_keys": [
+      "ESKOM",
+      "Eskom National Transmission Company of South Africa"
+    ],
+    "award_rows": {
+      "ESKOM": 258,
+      "Eskom National Transmission Company of South Africa": 14
+    },
+    "note": "Reused by reference only; award rows not yet displayed.",
+    "tenderwatch_url": "https://tenderwatch.grokforum.site/"
+  },
+  "budgets": [],
+  "budgets_ref": {
+    "source": "publicfunds-data",
+    "export": "data/staging/staging__nt_bva.jsonl",
+    "export_sha256": "129fd7939c7c284d509cbc207875b72efe5cb6ac6719d399d739e18756f21f88",
+    "note": "The export holds national department budget-versus-actual rows; no Eskom rows were found by name."
+  },
+  "oversight": [],
+  "siu_proclamations": [],
+  "zondo_findings": [],
+  "operating_kpis": [],
+  "operating_kpis_planned": [
+    "Energy availability factor (%)",
+    "Electricity sold (GWh or TWh)",
+    "Municipal arrears (R billion)",
+    "Debt-relief disbursements"
+  ],
+  "entity_response": [
+    {
+      "topic": "Qualified opinion for the year ended 31 March 2026",
+      "text": "The independent auditors, Deloitte & Touche, issued a qualified opinion relating to the quantification and disclosure of information relating to irregular expenditure required in terms of the PFMA, as the associated financial records were not complete.",
+      "quote": true,
+      "label": "Proven",
+      "source_url": "https://www.eskom.co.za/wp-content/uploads/2026/09/Eskom-integrated-report-August-2026.pdf#page=62",
+      "source_locator": "Integrated report 2026, PDF page 62, 'External audit opinion'"
+    },
+    {
+      "topic": "Irregular expenditure in FY2026",
+      "text": "Irregular expenditure incurred during the year totalled R4.9 billion, with only R28 million relating to new matters. The remainder related to existing multi-year contracts that will continue to attract irregular expenditure until condoned or removed.",
+      "quote": true,
+      "label": "Proven",
+      "source_url": "https://www.eskom.co.za/wp-content/uploads/2026/09/Eskom-integrated-report-August-2026.pdf#page=62",
+      "source_locator": "Integrated report 2026, PDF page 62, 'Strengthening PFMA compliance'"
+    }
+  ]
+}
