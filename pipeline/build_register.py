@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build data/entities.yaml and the entity JSON skeletons from the PFMA schedule text."""
-import json, re, subprocess, hashlib
+import argparse, json, re, subprocess, hashlib, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -12,8 +12,7 @@ def pages(pdf):
     n = int(re.search(r"Pages:\s+(\d+)", subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True).stdout).group(1))
     return [subprocess.run(["pdftotext", "-f", str(p), "-l", str(p), "-layout", str(pdf), "-"], capture_output=True, text=True).stdout for p in range(1, n + 1)]
 
-P = pages(PDF)
-sha = hashlib.sha256(PDF.read_bytes()).hexdigest()
+P = []
 
 def locate(name):
     """Return (schedule, item_no, pdf_page) for an exact listing line."""
@@ -105,72 +104,120 @@ def q(v):
     s = str(v)
     return json.dumps(s, ensure_ascii=False)
 
-rows = []
-for group, items in (("schedule-2", SCH2), ("added", EXTRA)):
-    for eid, name, acr, web, check in items:
-        sched, no, page = locate(name)
-        dept = DEPT.get(eid)
-        ar = AR.get(eid)
-        rows.append(dict(id=eid, group=group, name=name, acronym=acr, schedule=sched, schedule_label=SCHED_LABEL[sched], item=no, page=page,
-                         dept=dept, website=web, website_check=check, ar=ar, status=STATUS.get(eid, [])))
 
-out = ["# Entity register: PublicEntityWatch",
-       "# Schedule listings checked against the National Treasury list 'Public institutions listed in PFMA Schedules 1, 2, 3A, 3B, 3C and 3D as at 21 November 2025'.",
-       f"schedule_source_url: {q(SCHED_URL)}",
-       f"schedule_source_sha256: {q(sha)}",
-       "schedule_source_note: \"Government Gazette No. 53708, Notice 3632, dated 21 November 2025 (amendments addendum in the same PDF)\"",
-       "checked_on: \"2026-12-29\"",
-       "entities:"]
-for r in rows:
-    out += [f"  - id: {q(r['id'])}",
-            f"    full_name: {q(r['name'])}",
-            f"    acronym: {q(r['acronym'])}",
-            f"    release_group: {q('PFMA Schedule 2' if r['group']=='schedule-2' else 'added critical national entity')}",
-            f"    pfma_schedule: {q(r['schedule'])}",
-            f"    pfma_schedule_label: {q(r['schedule_label'])}",
-            f"    schedule_item_number: {r['item']}",
-            f"    schedule_pdf_page: {r['page']}",
-            f"    schedule_source_url: {q(SCHED_URL + '#page=' + str(r['page']))}",
-            f"    shareholder_or_executive_department: {q(r['dept'][0] if r['dept'] else NF)}",
-            f"    department_source_url: {q(r['dept'][1] if r['dept'] else None)}",
-            f"    official_website: {q(r['website'])}",
-            f"    website_check: {q(r['website_check'])}",
-            f"    latest_annual_report_url: {q(r['ar'][0] if r['ar'] else NF)}",
-            f"    latest_annual_report_note: {q(r['ar'][1] if r['ar'] else NF)}"]
-    if r["status"]:
-        out.append("    status_notes:")
-        for s in r["status"]:
-            out += [f"      - claim: {q(s['claim'])}", f"        label: {q(s['label'])}", f"        source_url: {q(s['source_url'])}", f"        source_locator: {q(s['source_locator'])}"]
-    else:
-        out.append("    status_notes: []")
-(ROOT / "data/entities.yaml").write_text("\n".join(out) + "\n", encoding="utf-8")
+def existing_curated():
+    found = []
+    register = ROOT / "data" / "entities.yaml"
+    if register.exists() or register.is_symlink():
+        found.append(register)
+    entities = ROOT / "data" / "entities"
+    if entities.exists():
+        found.extend(p for p in sorted(entities.rglob("*")) if p.is_file() or p.is_symlink())
+    return found
 
-SECTIONS = ["finances_and_guarantees", "audit_outcomes", "tenders", "budgets", "oversight", "siu_proclamations", "zondo_findings", "operating_kpis", "entity_response"]
-for r in rows:
-    p = ROOT / "data/entities" / f"{r['id']}.json"
-    if p.exists() and r["id"] == "schedule-2-eskom":
-        continue
-    rec = {"schema": "pew.entity/v1", "as_of": "2026-12-29", "id": r["id"],
-           "profile": {"name": r["name"], "short_name": r["acronym"], "type_or_schedule": r["schedule_label"],
-                       "schedule_item_number": r["item"], "parent_department": r["dept"][0] if r["dept"] else None,
-                       "parent_department_source_url": r["dept"][1] if r["dept"] else None,
-                       "website": None if r["website"] == NF else r["website"],
-                       "annual_report_url": r["ar"][0] if r["ar"] else None,
-                       "source_url": SCHED_URL + "#page=" + str(r["page"]), "release": "initial"},
-           "status_notes": r["status"],
-           "mandate": {"text": None, "label": None, "source_url": None}}
-    for s in SECTIONS:
-        rec[s] = []
-    p.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-print(len(rows), "entities;", sum(1 for r in rows if r["schedule"] == "2"), "Schedule 2; sha", sha)
-for r in rows:
-    print(r["id"], r["schedule"], r["item"], "p", r["page"])
+def generate():
+    global P
+    P = pages(PDF)
+    sha = hashlib.sha256(PDF.read_bytes()).hexdigest()
+    (ROOT / "data" / "entities").mkdir(parents=True, exist_ok=True)
+    rows = []
+    for group, items in (("schedule-2", SCH2), ("added", EXTRA)):
+        for eid, name, acr, web, check in items:
+            sched, no, page = locate(name)
+            dept = DEPT.get(eid)
+            ar = AR.get(eid)
+            rows.append(dict(id=eid, group=group, name=name, acronym=acr, schedule=sched, schedule_label=SCHED_LABEL[sched], item=no, page=page,
+                             dept=dept, website=web, website_check=check, ar=ar, status=STATUS.get(eid, [])))
 
-import sys
-sys.path.insert(0, str(ROOT / "pipeline"))
-import popia_gate  # noqa: E402
+    out = ["# Entity register: PublicEntityWatch",
+           "# Schedule listings checked against the National Treasury list 'Public institutions listed in PFMA Schedules 1, 2, 3A, 3B, 3C and 3D as at 21 November 2025'.",
+           f"schedule_source_url: {q(SCHED_URL)}",
+           f"schedule_source_sha256: {q(sha)}",
+           "schedule_source_note: \"Government Gazette No. 53708, Notice 3632, dated 21 November 2025 (amendments addendum in the same PDF)\"",
+           "checked_on: \"2026-12-29\"",
+           "entities:"]
+    for r in rows:
+        out += [f"  - id: {q(r['id'])}",
+                f"    full_name: {q(r['name'])}",
+                f"    acronym: {q(r['acronym'])}",
+                f"    release_group: {q('PFMA Schedule 2' if r['group']=='schedule-2' else 'added critical national entity')}",
+                '    release: "initial"',
+                f"    pfma_schedule: {q(r['schedule'])}",
+                f"    pfma_schedule_label: {q(r['schedule_label'])}",
+                f"    schedule_item_number: {r['item']}",
+                f"    schedule_pdf_page: {r['page']}",
+                f"    schedule_source_url: {q(SCHED_URL + '#page=' + str(r['page']))}",
+                f"    shareholder_or_executive_department: {q(r['dept'][0] if r['dept'] else NF)}",
+                f"    department_source_url: {q(r['dept'][1] if r['dept'] else None)}",
+                f"    official_website: {q(r['website'])}",
+                f"    website_check: {q(r['website_check'])}",
+                f"    latest_annual_report_url: {q(r['ar'][0] if r['ar'] else NF)}",
+                f"    latest_annual_report_note: {q(r['ar'][1] if r['ar'] else NF)}"]
+        if r["status"]:
+            out.append("    status_notes:")
+            for s in r["status"]:
+                out += [f"      - claim: {q(s['claim'])}", f"        label: {q(s['label'])}", f"        source_url: {q(s['source_url'])}", f"        source_locator: {q(s['source_locator'])}"]
+        else:
+            out.append("    status_notes: []")
+    out[6:6] = [
+        f"entity_count: {len(rows)}",
+        f"schedule_2_count: {sum(1 for r in rows if r['schedule'] == '2')}",
+        f"added_critical_national_entities_count: {sum(1 for r in rows if r['group'] == 'added')}",
+        "coverage:",
+        f"  shareholder_or_executive_department: {sum(1 for r in rows if r['dept'])}",
+        f"  latest_annual_report_url: {sum(1 for r in rows if r['ar'])}",
+        "  audit_outcomes_2024_25: 0",
+        "  siu_proclamations: 0",
+    ]
+    (ROOT / "data/entities.yaml").write_text("\n".join(out) + "\n", encoding="utf-8")
 
-gate_errors = popia_gate.check_data()
-if gate_errors:
-    raise SystemExit("POPIA gate failed on data:\n" + "\n".join(gate_errors))
+    SECTIONS = ["finances_and_guarantees", "audit_outcomes", "tenders", "budgets", "oversight", "siu_proclamations", "zondo_findings", "operating_kpis", "entity_response"]
+    for r in rows:
+        p = ROOT / "data/entities" / f"{r['id']}.json"
+        rec = {"schema": "pew.entity/v1", "as_of": "2026-12-29", "id": r["id"],
+               "profile": {"name": r["name"], "short_name": r["acronym"], "type_or_schedule": r["schedule_label"],
+                           "schedule_item_number": r["item"], "parent_department": r["dept"][0] if r["dept"] else None,
+                           "parent_department_source_url": r["dept"][1] if r["dept"] else None,
+                           "website": None if r["website"] == NF else r["website"],
+                           "annual_report_url": r["ar"][0] if r["ar"] else None,
+                           "source_url": SCHED_URL + "#page=" + str(r["page"]), "release": "initial"},
+               "status_notes": r["status"],
+               "mandate": {"text": None, "label": None, "source_url": None}}
+        for s in SECTIONS:
+            rec[s] = []
+        p.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    print(len(rows), "entities;", sum(1 for r in rows if r["schedule"] == "2"), "Schedule 2; sha", sha)
+    for r in rows:
+        print(r["id"], r["schedule"], r["item"], "p", r["page"])
+
+    sys.path.insert(0, str(ROOT / "pipeline"))
+    import popia_gate  # noqa: E402
+
+    gate_errors = popia_gate.check_data()
+    if gate_errors:
+        raise SystemExit("POPIA gate failed on data:\n" + "\n".join(gate_errors))
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Build data/entities.yaml and the entity JSON skeletons from the PFMA schedule text.")
+    parser.add_argument(
+        "--force-overwrite-curated",
+        action="store_true",
+        help="overwrite all existing curated data in data/entities.yaml and data/entities/ with generated records")
+    args = parser.parse_args(argv)
+    existing = existing_curated()
+    if existing and not args.force_overwrite_curated:
+        print(
+            f"Refusing to overwrite {len(existing)} existing curated data file(s). "
+            "No files were changed. Use --force-overwrite-curated to replace them.",
+            file=sys.stderr)
+        return 1
+    generate()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

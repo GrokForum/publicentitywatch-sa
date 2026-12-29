@@ -4,139 +4,164 @@ schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20enti
 schedule_source_sha256: "c0580a3841b37de866cc6a294383c27c8f6738a2f9441c6b2814c9fead38a4a0"
 schedule_source_note: "Government Gazette No. 53708, Notice 3632, dated 21 November 2025 (amendments addendum in the same PDF)"
 checked_on: "2026-12-29"
+entity_count: 27
+schedule_2_count: 21
+added_critical_national_entities_count: 6
+coverage:
+  shareholder_or_executive_department: 25
+  latest_annual_report_url: 14
+  audit_outcomes_2024_25: 25
+  siu_proclamations: 0
 entities:
   - id: "schedule-2-air-traffic-and-navigation-services-company"
     full_name: "Air Traffic and Navigation Services Company"
     acronym: "ATNS"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 1
     schedule_pdf_page: 1
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=1"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Department of Transport (shareholder)"
+    department_source_url: "https://www.atns.com/ATNSReports/files/ATNS_Integrated%202026.pdf#page=39"
     official_website: "https://www.atns.com"
     website_check: "HTTP 200 on 2026-12-29"
-    latest_annual_report_url: "not found"
-    latest_annual_report_note: "not found"
+    latest_annual_report_url: "https://www.atns.com/ATNSReports/files/ATNS_Integrated%202026.pdf"
+    latest_annual_report_note: "Integrated annual report 2025/2026"
+    audit_outcomes_2024_25: ["Unqualified with findings"]
     status_notes: []
   - id: "schedule-2-airports-company"
     full_name: "Airports Company"
     acronym: "ACSA"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 2
     schedule_pdf_page: 1
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=1"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "South African government, represented by the Minister of Transport as the majority shareholder"
+    department_source_url: "https://www.airports.co.za/Documents/ACSA%20Annual%20Integrated%20Report%202024_25.pdf#page=14"
     official_website: "https://www.airports.co.za"
     website_check: "HTTP 200 on 2026-12-29"
-    latest_annual_report_url: "not found"
-    latest_annual_report_note: "not found"
+    latest_annual_report_url: "https://www.airports.co.za/Documents/ACSA%20Annual%20Integrated%20Report%202024_25.pdf"
+    latest_annual_report_note: "Annual integrated report 2024/25"
+    audit_outcomes_2024_25: ["Unqualified with findings"]
     status_notes: []
   - id: "schedule-2-alexkor-limited"
     full_name: "Alexkor Limited"
     acronym: "Alexkor"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 3
     schedule_pdf_page: 1
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=1"
-    shareholder_or_executive_department: "Mineral and Petroleum Resources portfolio (grouped under this portfolio heading by the Auditor-General)"
-    department_source_url: "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=153"
+    shareholder_or_executive_department: "Department of Mineral and Petroleum Resources (Alexkor entity section in the 2026 Estimates of National Expenditure, Vote 34)"
+    department_source_url: "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=777"
     official_website: "https://www.alexkor.co.za"
     website_check: "HTTP 202 on 2026-12-29; page content confirmed by a second fetch"
-    latest_annual_report_url: "not found"
-    latest_annual_report_note: "not found"
+    latest_annual_report_url: "https://alexkor.co.za/wp-content/uploads/2026/08/Alexkor-Annual-Report-2024-25_final_dp-signed.pdf"
+    latest_annual_report_note: "Annual report 2024-25, listed on the Alexkor reports page. An automated download received a challenge page rather than the PDF."
+    audit_outcomes_2024_25: ["Outstanding audit"]
     status_notes: []
   - id: "schedule-2-armaments-corporation-of-south-africa"
     full_name: "Armaments Corporation of South Africa"
     acronym: "Armscor"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 4
     schedule_pdf_page: 1
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=1"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Minister of Defence and Military Veterans is the shareholder representative and the executive authority"
+    department_source_url: "https://armscor.co.za/wp-content/uploads/armscor/publication/Annual-Report-2026-27_Approved-Compressed.pdf#page=5"
     official_website: "https://www.armscor.co.za"
     website_check: "HTTP 200 on 2026-12-29"
-    latest_annual_report_url: "not found"
-    latest_annual_report_note: "not found"
+    latest_annual_report_url: "https://armscor.co.za/wp-content/uploads/armscor/publication/Annual-Report-2026-27_Approved-Compressed.pdf"
+    latest_annual_report_note: "Annual report 2025/26. The file name says 2026-27; the cover says Annual Report 2025/26."
+    audit_outcomes_2024_25: ["Unqualified with findings"]
     status_notes: []
   - id: "schedule-2-broadband-infrastructure-company-pty-ltd"
     full_name: "Broadband Infrastructure Company (Pty) Ltd"
     acronym: "Broadband Infraco"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 5
     schedule_pdf_page: 1
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=1"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Department of Communications and Digital Technologies (entity section in the 2026 Estimates of National Expenditure, Vote 30)"
+    department_source_url: "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=640"
     official_website: "https://www.infraco.co.za"
     website_check: "HTTP 200 on 2026-12-29"
     latest_annual_report_url: "not found"
     latest_annual_report_note: "not found"
+    audit_outcomes_2024_25: ["Unqualified with findings"]
     status_notes: []
   - id: "schedule-2-cef-pty-ltd"
     full_name: "CEF (Pty) Ltd"
     acronym: "CEF"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 6
     schedule_pdf_page: 1
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=1"
-    shareholder_or_executive_department: "Mineral and Petroleum Resources portfolio (grouped under this portfolio heading by the Auditor-General)"
-    department_source_url: "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=153"
+    shareholder_or_executive_department: "Department of Mineral and Petroleum Resources (shareholder)"
+    department_source_url: "https://cefgroup.co.za/wp-content/uploads/2025/12/CEF-2025-Final-21-OCT.pdf#page=27"
     official_website: "https://www.cefgroup.co.za"
     website_check: "HTTP 200 on 2026-12-29"
-    latest_annual_report_url: "not found"
-    latest_annual_report_note: "not found"
+    latest_annual_report_url: "https://cefgroup.co.za/wp-content/uploads/2025/12/CEF-2025-Final-21-OCT.pdf"
+    latest_annual_report_note: "Integrated annual report 2024/25"
+    audit_outcomes_2024_25: ["Unqualified with findings (group)"]
     status_notes: []
   - id: "schedule-2-denel"
     full_name: "DENEL"
     acronym: "Denel"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 7
     schedule_pdf_page: 1
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=1"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Department of Defence (2026 Estimates of National Expenditure, Vote 23: Defence, includes management of Denel)"
+    department_source_url: "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=503"
     official_website: "https://www.denel.co.za"
     website_check: "HTTP 200 on 2026-12-29"
     latest_annual_report_url: "not found"
     latest_annual_report_note: "not found"
+    audit_outcomes_2024_25: ["Adverse with findings (group)", "Disclaimed with findings"]
     status_notes: []
   - id: "schedule-2-development-bank-of-southern-africa"
     full_name: "Development Bank of Southern Africa"
     acronym: "DBSA"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 8
     schedule_pdf_page: 1
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=1"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Minister of Finance (executive authority)"
+    department_source_url: "https://www.dbsa.org/sites/default/files/media/documents/2026-09/DBSA%20Integrated%20Annual%20Report%202026.pdf#page=10"
     official_website: "https://www.dbsa.org"
     website_check: "HTTP 200 on 2026-12-29"
-    latest_annual_report_url: "not found"
-    latest_annual_report_note: "not found"
+    latest_annual_report_url: "https://www.dbsa.org/sites/default/files/media/documents/2026-09/DBSA%20Integrated%20Annual%20Report%202026.pdf"
+    latest_annual_report_note: "Integrated annual report 2026"
+    audit_outcomes_2024_25: ["Clean audit"]
     status_notes: []
   - id: "schedule-2-eskom"
     full_name: "ESKOM"
     acronym: "Eskom"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 9
@@ -147,140 +172,159 @@ entities:
     official_website: "https://www.eskom.co.za"
     website_check: "HTTP 200 on 2026-12-29"
     latest_annual_report_url: "https://www.eskom.co.za/wp-content/uploads/2026/09/Eskom-integrated-report-August-2026.pdf"
-    latest_annual_report_note: "Integrated report for the year ended 31 March 2026"
+    latest_annual_report_note: "Integrated report for the year ended 31 March 2026; annual financial statements for the same year: https://www.eskom.co.za/wp-content/uploads/2026/09/Eskom-annual-financial-statements-2026-August.pdf"
+    audit_outcomes_2024_25: ["Qualified with findings (9 years)", "Irregular expenditure R2,43 billion (qualified on completeness of irregular expenditure disclosed); fruitless and wasteful expenditure R0,02 billion"]
     status_notes: []
   - id: "schedule-2-independent-development-trust"
     full_name: "Independent Development Trust"
     acronym: "IDT"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 10
     schedule_pdf_page: 1
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=1"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Department of Public Works and Infrastructure (entity section in the 2026 Estimates of National Expenditure, Vote 13)"
+    department_source_url: "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=300"
     official_website: "https://www.idt.org.za"
     website_check: "HTTP 200 on 2026-12-29"
     latest_annual_report_url: "not found"
     latest_annual_report_note: "not found"
+    audit_outcomes_2024_25: ["Qualified with findings"]
     status_notes: []
   - id: "schedule-2-industrial-development-corporation-of-south-afri"
     full_name: "Industrial Development Corporation of South Africa Limited"
     acronym: "IDC"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 11
     schedule_pdf_page: 2
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=2"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Department of Trade, Industry and Competition (entity section in the 2026 Estimates of National Expenditure, Vote 39)"
+    department_source_url: "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=941"
     official_website: "https://www.idc.co.za"
     website_check: "HTTP 403 to automated requests on 2026-12-29; URL taken from the entity universe list, not confirmed live"
     latest_annual_report_url: "not found"
     latest_annual_report_note: "not found"
+    website_archive_url: "https://web.archive.org/web/20261114074210/https://www.idc.co.za/"
+    audit_outcomes_2024_25: ["Unqualified with findings (group)"]
     status_notes: []
   - id: "schedule-2-land-and-agricultural-bank-of-south-africa"
     full_name: "Land and Agricultural Bank of South Africa"
     acronym: "Land Bank"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 12
     schedule_pdf_page: 2
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=2"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "National Treasury (executive authority)"
+    department_source_url: "https://landbank.co.za/Shared%20Documents/Land%20Bank%202026%20AR.pdf#page=22"
     official_website: "https://landbank.co.za"
     website_check: "HTTP 200 on 2026-12-29"
-    latest_annual_report_url: "not found"
-    latest_annual_report_note: "not found"
+    latest_annual_report_url: "https://landbank.co.za/Shared%20Documents/Land%20Bank%202026%20AR.pdf"
+    latest_annual_report_note: "Integrated annual report 2026"
+    audit_outcomes_2024_25: ["Unqualified with findings (group)"]
     status_notes: []
   - id: "schedule-2-sa-broadcasting-corporation-limited"
     full_name: "SA Broadcasting Corporation Limited"
     acronym: "SABC"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 13
     schedule_pdf_page: 2
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=2"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Department of Communications and Digital Technologies (entity section in the 2026 Estimates of National Expenditure, Vote 30)"
+    department_source_url: "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=651"
     official_website: "https://www.sabc.co.za"
     website_check: "HTTP 200 on 2026-12-29"
-    latest_annual_report_url: "not found"
-    latest_annual_report_note: "not found"
+    latest_annual_report_url: "http://web.sabc.co.za/digital/stage/Corporate/SABC_AR_2025.pdf"
+    latest_annual_report_note: "Annual report 2025, linked from the SABC annual reports page"
+    audit_outcomes_2024_25: ["Unqualified with findings"]
     status_notes: []
   - id: "schedule-2-sa-forestry-company-limited"
     full_name: "SA Forestry Company Limited"
     acronym: "SAFCOL"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 14
     schedule_pdf_page: 2
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=2"
-    shareholder_or_executive_department: "Forestry, Fisheries and the Environment portfolio (grouped under this portfolio heading by the Auditor-General)"
-    department_source_url: "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=154"
+    shareholder_or_executive_department: "Department of Forestry, Fisheries and the Environment (shareholder oversight)"
+    department_source_url: "https://safcol.co.za/wp-content/themes/safcol-v3-theme/assets/documents/SAFCOL-IR-2024-25.pdf#page=9"
     official_website: "https://www.safcol.co.za"
     website_check: "HTTP 200 on 2026-12-29"
-    latest_annual_report_url: "not found"
-    latest_annual_report_note: "not found"
+    latest_annual_report_url: "https://safcol.co.za/wp-content/themes/safcol-v3-theme/assets/documents/SAFCOL-IR-2024-25.pdf"
+    latest_annual_report_note: "Integrated report 2024/25"
+    audit_outcomes_2024_25: ["Outstanding audit (group)"]
     status_notes: []
   - id: "schedule-2-sa-nuclear-energy-corporation"
     full_name: "SA Nuclear Energy Corporation"
     acronym: "Necsa"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 15
     schedule_pdf_page: 2
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=2"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Department of Electricity and Energy, which represents the shareholder"
+    department_source_url: "https://www.necsa.co.za/wp-content/uploads/2026/10/Necsa-Integrated-Annual-Report-2026.pdf#page=6"
     official_website: "https://www.necsa.co.za"
     website_check: "HTTP 200 on 2026-12-29"
-    latest_annual_report_url: "not found"
-    latest_annual_report_note: "not found"
+    latest_annual_report_url: "https://www.necsa.co.za/wp-content/uploads/2026/10/Necsa-Integrated-Annual-Report-2026.pdf"
+    latest_annual_report_note: "Integrated annual report 2026"
+    audit_outcomes_2024_25: ["Clean audit (group)"]
     status_notes: []
   - id: "schedule-2-sa-post-office-limited"
     full_name: "SA Post Office Limited"
     acronym: "SAPO"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 16
     schedule_pdf_page: 2
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=2"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Department of Communications and Digital Technologies (entity section in the 2026 Estimates of National Expenditure, Vote 30)"
+    department_source_url: "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=653"
     official_website: "https://www.postoffice.co.za"
     website_check: "HTTP 200 on 2026-12-29"
     latest_annual_report_url: "not found"
     latest_annual_report_note: "not found"
+    audit_outcomes_2024_25: ["Adverse with findings"]
     status_notes: []
   - id: "schedule-2-south-african-airways-limited"
     full_name: "South African Airways Limited"
     acronym: "SAA"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 17
     schedule_pdf_page: 2
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=2"
-    shareholder_or_executive_department: "Transport portfolio (grouped under this portfolio heading by the Auditor-General)"
-    department_source_url: "https://www.agsa.co.za/storage/app/media/reporting/pfma/PFMA-GR-2024-25-Interactive.pdf#page=154"
+    shareholder_or_executive_department: "Department of Transport (entity section in the 2026 Estimates of National Expenditure, Vote 40)"
+    department_source_url: "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=1021"
     official_website: "https://www.flysaa.com"
     website_check: "HTTP 200 on 2026-12-29"
     latest_annual_report_url: "not found"
     latest_annual_report_note: "not found"
+    audit_outcomes_2024_25: ["Adverse with findings (group)", "Disclaimed with findings"]
     status_notes: []
   - id: "schedule-2-south-african-express-pty-limited"
     full_name: "South African Express (Pty) Limited"
     acronym: "SA Express"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 18
@@ -292,6 +336,7 @@ entities:
     website_check: "no official website found"
     latest_annual_report_url: "not found"
     latest_annual_report_note: "not found"
+    audit_outcomes_2024_25: []
     status_notes:
       - claim: "A briefing presented to the Select Committee on Public Petitions and Executive Undertakings on 24 February 2026 is headed 'SA Express SOC Ltd (In Liquidation)' and 'Status: First & Final Liquidation and Distribution Account Lodged'. It gives the Master's reference G316/2020 and the date of provisional liquidation as 28 April 2020, and says the estate is substantially administered."
         label: "Proven"
@@ -313,6 +358,7 @@ entities:
     full_name: "Telkom SA Limited"
     acronym: "Telkom"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 19
@@ -323,7 +369,8 @@ entities:
     official_website: "https://www.telkom.co.za"
     website_check: "HTTP 200 on 2026-12-29"
     latest_annual_report_url: "https://group.telkom.co.za/documents/ir/financial-information/integrated-report-2026/Telkom_Integrated_Report_FY2026.pdf"
-    latest_annual_report_note: "Integrated report FY2026"
+    latest_annual_report_note: "not found"
+    audit_outcomes_2024_25: []
     status_notes:
       - claim: "Telkom's shareholder analysis as at 31 March 2026 lists the Government of the Republic of South Africa with 207 038 059 shares (40.51%) and the Government Employees Pension Fund with 56 619 564 shares (11.08%). The Public Investment Corporation is not shown as a separate holder."
         label: "Proven"
@@ -337,127 +384,145 @@ entities:
     full_name: "Trans-Caledon Tunnel Authority"
     acronym: "TCTA"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 20
     schedule_pdf_page: 2
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=2"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Shareholder represented by the Minister of Water and Sanitation"
+    department_source_url: "https://www.tcta.co.za/wp-content/uploads/2026/10/TCTA-Annual-Report-2025_6_final-version-25.pdf#page=3"
     official_website: "https://www.tcta.co.za"
     website_check: "HTTP 200 on 2026-12-29"
-    latest_annual_report_url: "not found"
-    latest_annual_report_note: "not found"
+    latest_annual_report_url: "https://www.tcta.co.za/wp-content/uploads/2026/10/TCTA-Annual-Report-2025_6_final-version-25.pdf"
+    latest_annual_report_note: "Integrated annual report 2025-26"
+    audit_outcomes_2024_25: ["Unqualified with findings"]
     status_notes: []
   - id: "schedule-2-transnet-limited"
     full_name: "Transnet Limited"
     acronym: "Transnet"
     release_group: "PFMA Schedule 2"
+    release: "initial"
     pfma_schedule: "2"
     pfma_schedule_label: "PFMA Schedule 2 (Major Public Entity)"
     schedule_item_number: 21
     schedule_pdf_page: 2
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=2"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Shareholder represented by the Minister of Transport"
+    department_source_url: "https://www.transnet.net/getFile.ashx?id=27947#page=9"
     official_website: "https://www.transnet.net"
     website_check: "HTTP 200 on 2026-12-29"
-    latest_annual_report_url: "not found"
-    latest_annual_report_note: "not found"
+    latest_annual_report_url: "https://www.transnet.net/getFile.ashx?id=27947"
+    latest_annual_report_note: "Integrated report 2026"
+    audit_outcomes_2024_25: ["Unqualified with findings"]
     status_notes: []
   - id: "schedule-3b-passenger-rail-agency-of-south-africa"
     full_name: "Passenger Rail Agency of South Africa"
     acronym: "PRASA"
     release_group: "added critical national entity"
+    release: "initial"
     pfma_schedule: "3B"
     pfma_schedule_label: "PFMA Schedule 3B (National Government Business Enterprise)"
     schedule_item_number: 9
     schedule_pdf_page: 6
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=6"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Department of Transport (entity section in the 2026 Estimates of National Expenditure, Vote 40)"
+    department_source_url: "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=1007"
     official_website: "https://www.prasa.com"
     website_check: "HTTP 200 on 2026-12-29"
     latest_annual_report_url: "not found"
     latest_annual_report_note: "not found"
+    audit_outcomes_2024_25: ["Unqualified with findings"]
     status_notes: []
   - id: "schedule-3a-the-south-african-national-roads-agency-soc-ltd"
     full_name: "The South African National Roads Agency SOC Ltd"
     acronym: "SANRAL"
     release_group: "added critical national entity"
+    release: "initial"
     pfma_schedule: "3A"
     pfma_schedule_label: "PFMA Schedule 3A (National Public Entity)"
     schedule_item_number: 146
     schedule_pdf_page: 5
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=5"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Department of Transport (entity section in the 2026 Estimates of National Expenditure, Vote 40)"
+    department_source_url: "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=1030"
     official_website: "https://www.nra.co.za"
     website_check: "HTTP 200 on 2026-12-29"
     latest_annual_report_url: "not found"
     latest_annual_report_note: "not found"
+    audit_outcomes_2024_25: ["Unqualified audit opinion with findings for more than 10 consecutive years"]
     status_notes: []
   - id: "schedule-3a-road-accident-fund"
     full_name: "Road Accident Fund"
     acronym: "RAF"
     release_group: "added critical national entity"
+    release: "initial"
     pfma_schedule: "3A"
     pfma_schedule_label: "PFMA Schedule 3A (National Public Entity)"
     schedule_item_number: 112
     schedule_pdf_page: 5
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=5"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Department of Transport (entity section in the 2026 Estimates of National Expenditure, Vote 40)"
+    department_source_url: "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=1014"
     official_website: "https://www.raf.co.za"
     website_check: "HTTP 200 on 2026-12-29 (redirects to /Pages/Default.aspx)"
     latest_annual_report_url: "not found"
     latest_annual_report_note: "not found"
+    website_archive_note: "No archived copy from 2024 or later was confirmed. The closest archived copy reported by the Internet Archive is from 21 February 2009 and is not used as a current fallback."
+    audit_outcomes_2024_25: ["Adverse audit opinion"]
     status_notes: []
   - id: "schedule-3a-national-student-financial-aid-scheme"
     full_name: "National Student Financial Aid Scheme"
     acronym: "NSFAS"
     release_group: "added critical national entity"
+    release: "initial"
     pfma_schedule: "3A"
     pfma_schedule_label: "PFMA Schedule 3A (National Public Entity)"
     schedule_item_number: 93
     schedule_pdf_page: 4
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=4"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Department of Higher Education (entity section in the 2026 Estimates of National Expenditure, Vote 17)"
+    department_source_url: "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=378"
     official_website: "https://nsfas.org.za"
     website_check: "HTTP 200 on 2026-12-29 (https://www.nsfas.org.za failed the TLS check from the build host)"
     latest_annual_report_url: "not found"
     latest_annual_report_note: "not found"
+    audit_outcomes_2024_25: ["Disclaimed audit opinion"]
     status_notes: []
   - id: "schedule-3a-unemployment-insurance-fund"
     full_name: "Unemployment Insurance Fund"
     acronym: "UIF"
     release_group: "added critical national entity"
+    release: "initial"
     pfma_schedule: "3A"
     pfma_schedule_label: "PFMA Schedule 3A (National Public Entity)"
     schedule_item_number: 153
     schedule_pdf_page: 5
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=5"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Department of Employment and Labour (entity section in the 2026 Estimates of National Expenditure, Vote 31)"
+    department_source_url: "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=686"
     official_website: "https://www.labour.gov.za"
     website_check: "HTTP 200 on 2026-12-29; Department of Employment and Labour site, UIF section not separately confirmed"
     latest_annual_report_url: "not found"
     latest_annual_report_note: "not found"
+    audit_outcomes_2024_25: ["Unqualified with findings (7 years)"]
     status_notes: []
   - id: "schedule-3a-state-information-technology-agency-soc-ltd"
     full_name: "State Information Technology Agency SOC Ltd"
     acronym: "SITA"
     release_group: "added critical national entity"
+    release: "initial"
     pfma_schedule: "3A"
     pfma_schedule_label: "PFMA Schedule 3A (National Public Entity)"
     schedule_item_number: 140
     schedule_pdf_page: 5
     schedule_source_url: "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf#page=5"
-    shareholder_or_executive_department: "not found"
-    department_source_url: null
+    shareholder_or_executive_department: "Department of Communications and Digital Technologies (entity section in the 2026 Estimates of National Expenditure, Vote 30)"
+    department_source_url: "https://www.treasury.gov.za/documents/National%20Budget/2026/ene/FullENE.pdf#page=656"
     official_website: "https://www.sita.co.za"
     website_check: "page content confirmed on 2026-12-29; TLS chain incomplete from the build host"
     latest_annual_report_url: "not found"
     latest_annual_report_note: "not found"
+    website_archive_url: "https://web.archive.org/web/20261027120314/https://www.sita.co.za/"
+    audit_outcomes_2024_25: ["Qualified audit opinion (improved in 2024-25)"]
     status_notes: []

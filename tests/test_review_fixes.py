@@ -94,9 +94,30 @@ def test_stage_words_fail_site_data_and_repo(site, tmp_path, word):
     shutil.copyfile(ROOT / "data" / "entities" / "schedule-2-eskom.json", root / "data" / "entities" / "schedule-2-eskom.json")
     changes = root / "changes"
     changes.mkdir()
-    (changes / "note.md").write_text(word + "\n", encoding="utf-8")
-    note.write_text("Recorded.\n", encoding="utf-8")
+    (changes / "note.md").write_text(word + chr(10), encoding="utf-8")
+    note.write_text("Recorded." + chr(10), encoding="utf-8")
+    assert any(e.startswith("changes/note.md:") and "build-stage" in e for e in popia_gate.check_repo(root))
+    (changes / "note.md").write_text("Recorded." + chr(10), encoding="utf-8")
     assert popia_gate.check_repo(root) == []
+
+
+@pytest.mark.parametrize("kind", ["name", "email"])
+def test_personal_data_in_change_record_fails(tmp_path, kind):
+    (tmp_path / "changes").mkdir()
+    value = LOWER_NAME if kind == "name" else "someone" + "@" + "example.org"
+    (tmp_path / "changes" / "note.md").write_text("reported by " + value + chr(10), encoding="utf-8")
+    expected = "possible personal name" if kind == "name" else "email address"
+    assert any("changes/note.md" in e and expected in e for e in popia_gate.check_repo(tmp_path))
+
+
+def test_detector_exemption_does_not_cover_rest_of_file(tmp_path):
+    (tmp_path / "pipeline").mkdir()
+    source = (ROOT / "pipeline" / "site_gate.py").read_text(encoding="utf-8")
+    target = tmp_path / "pipeline" / "site_gate.py"
+    target.write_text(source, encoding="utf-8")
+    assert popia_gate.check_repo(tmp_path) == []
+    target.write_text(source + chr(10) + "# /" + "workspace/example" + chr(10), encoding="utf-8")
+    assert any("local file-system path" in e for e in popia_gate.check_repo(tmp_path))
 
 
 def test_robots_requires_exact_disallow(site):

@@ -9,6 +9,7 @@ Usage:
 Fails closed. Findings name the file and the kind of problem, never the
 personal value itself.
 """
+import ast
 import hashlib
 import hmac
 import html
@@ -474,12 +475,47 @@ def check_data(data_dir=None):
 
 
 
-SKIP_REPO_DIRS = {".git", "build", "changes", "__pycache__", ".pytest_cache", ".venv"}
+SKIP_REPO_DIRS = {".git", "build", "__pycache__", ".pytest_cache", ".venv"}
 REPO_TEXT = {".md", ".txt", ".json", ".yaml", ".yml", ".py", ".html", ".css", ".ini", ".salt", ".sha256"}
+COMMIT_RE = re.compile(r"(?<![0-9A-Za-z])[0-9a-f]{40}(?![0-9A-Za-z])")
+DECORATOR_RE = re.compile(r"(?m)^([ \t]*)@(?=[A-Za-z_])")
+
+# Only the detector definitions and the tests that exercise those detectors may contain detection examples.
+DETECTOR_EXEMPTIONS = {
+    "pipeline/popia_gate.py": {
+        "SHA_RE", "URL_RE", "ZERO_WIDTH", "PATTERNS", "STAGE_RE", "WORD_RE", "INITIAL_RE",
+        "PARTICLE_RE", "LOWER_HONORIFIC_RE", "EMAIL_RE", "HONORIFIC_RE", "CAP_RE",
+    },
+    "pipeline/site_gate.py": {"INTERNAL_PATTERNS"},
+    "tests/test_popia_gate.py": {"MUTATIONS"},
+    "tests/test_site.py": {"test_no_internal_wording_in_site"},
+}
+
+
+def without_detector_exemptions(rel, text):
+    exempt = DETECTOR_EXEMPTIONS.get(rel)
+    if not exempt:
+        return text
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return text
+    lines = text.splitlines(keepends=True)
+    for node in tree.body:
+        name = None
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            name = node.targets[0].id
+        elif isinstance(node, ast.FunctionDef):
+            name = node.name
+        if name in exempt:
+            first = min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", [])])
+            for i in range(first - 1, node.end_lineno):
+                lines[i] = "\n"
+    return "".join(lines)
 
 
 def check_repo(repo=None):
-    """Check repository files outside changes/ for internal build-stage wording."""
+    """Check all repository text files, including changes/, for personal data and internal wording."""
     repo = Path(repo or ROOT)
     if not repo.is_dir():
         return ["repository directory missing (fails closed)"]
@@ -489,22 +525,44 @@ def check_repo(repo=None):
         rel = path.relative_to(repo)
         if any(part in SKIP_REPO_DIRS for part in rel.parts):
             continue
+        if path.is_symlink() and "changes" in rel.parts:
+            errors.append(f"{rel.as_posix()}: symbolic link (fails closed)")
+            continue
         if path.is_file():
             files.append(path)
     if not files:
-        return ["no repository files (fails closed)"]
+        return errors or ["no repository files (fails closed)"]
+    try:
+        banned, vocab, holders = load_banned(), load_vocab(), load_holders()
+    except (OSError, ValueError) as exc:
+        return errors + [f"POPIA gate configuration unusable: {exc.__class__.__name__} (fails closed)"]
     for path in files:
         rel = path.relative_to(repo).as_posix()
-        if path.suffix.lower() not in REPO_TEXT and path.name not in {"LICENSE", "LICENSE-DATA", "DATA-LICENSE"}:
+        is_change = "changes" in Path(rel).parts
+        if not is_change and path.suffix.lower() not in REPO_TEXT and path.name not in {"LICENSE", "LICENSE-DATA", "DATA-LICENSE"}:
             continue
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeError):
             errors.append(f"{rel}: unreadable file (fails closed)")
             continue
-        if STAGE_RE.search(decode(text)):
-            errors.append(f"{rel}: internal build-stage wording")
-    return errors
+        scanned = without_detector_exemptions(rel, text)
+        if path.suffix.lower() == ".py":
+            scanned = DECORATOR_RE.sub(r"\1", scanned)
+        if is_change:
+            name_errors = []
+            if STAGE_RE.search(decode(rel)):
+                name_errors.append(f"{rel}: internal build-stage wording in file name")
+            errors += name_errors
+            scanned = COMMIT_RE.sub(" ", scanned)
+            found = scan_text(scanned, rel, banned, vocab, holders, decode(text))
+        else:
+            found = []
+            if STAGE_RE.search(decode(text)):
+                found.append(f"{rel}: internal build-stage wording")
+            found += scan_text(scanned, rel, banned, None, holders, decode(text))
+        errors += found
+    return list(dict.fromkeys(errors))
 
 
 def main(argv):

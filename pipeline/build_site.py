@@ -239,12 +239,12 @@ def privacy_rules():
 
 def build(out):
     out = Path(out)
-    errors = popia_gate.check_repo()
-    if errors:
-        raise SystemExit("repository check failed:\n" + "\n".join(errors))
     errors = popia_gate.check_data()
     if errors:
         raise SystemExit("POPIA gate failed on data:\n" + "\n".join(errors))
+    errors = popia_gate.check_repo()
+    if errors:
+        raise SystemExit("repository check failed:\n" + "\n".join(errors))
     resolved = out.resolve()
     if (out / ".git").exists() or resolved == ROOT or resolved in ROOT.parents or ROOT / "data" == resolved or (ROOT / "data") in resolved.parents:
         raise SystemExit("refusing to replace a repository or source directory; build into a separate directory")

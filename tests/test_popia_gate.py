@@ -44,7 +44,7 @@ def site_repo(site, tmp_path):
     (out / ".git").mkdir()
     for name, source in popia_gate.LICENCES.items():
         shutil.copyfile(ROOT / source, out / name)
-    (out / "README.md").write_text("Repository documentation for the reviewer.\n", encoding="utf-8")
+    (out / "README.md").write_text("Repository documentation.\n", encoding="utf-8")
     (out / "_config.yml").write_text(popia_gate.SITE_CONFIG, encoding="utf-8")
     return out
 
