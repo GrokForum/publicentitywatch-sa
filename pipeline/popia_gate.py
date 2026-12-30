@@ -35,7 +35,7 @@ PRIVACY_EMAIL = "privacy@grokforum.site"
 LICENCES = {"LICENSE": "LICENSE", "DATA-LICENSE": "LICENSE-DATA"}
 EXCLUDED_REPO_FILES = ("README.md", "changes/", "STATUS.md", "LICENSE", "DATA-LICENSE", "COMMERCIAL.md")
 SITE_CONFIG = (
-    "# PublicEntityWatch draft site. Keep the repository README, licences, commercial note and change records off the site.\n"
+    "# PublicEntityWatch draft site. The repository README, licences, commercial note and change records stay off the site.\n"
     "exclude:\n"
     + "".join(f"  - {name}\n" for name in EXCLUDED_REPO_FILES)
 )
@@ -803,6 +803,8 @@ def check_repo(repo=None):
                 checked = HEX_DIGEST_RE.sub(" ", checked)
                 if rel.startswith("data/") or rel.startswith("shared/"):
                     found += scan_text(checked, rel, banned, None, holders, decode(text))
+                elif suffix in {".html", ".css", ".json"} or rel == "robots.txt":
+                    found += scan_text(checked, rel, banned, vocab, holders, decode(text))
                 else:
                     found += scan_text(checked, rel, banned, repo_vocab, holders, decode(text))
             else:
