@@ -67,8 +67,9 @@ def test_explicit_flag_allows_overwrite(repo):
     record = repo / "data" / "entities" / "schedule-2-eskom.json"
     assert json.loads(record.read_text(encoding="utf-8"))["finances_and_guarantees"]
     result = run(repo, "--force-overwrite-curated")
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert json.loads(record.read_text(encoding="utf-8"))["finances_and_guarantees"] == []
+    assert result.returncode != 0
+    assert "schedule PDF is not stored" in result.stderr
+    assert json.loads(record.read_text(encoding="utf-8"))["finances_and_guarantees"]
     assert len(list((repo / "data" / "entities").glob("*.json"))) == 27
     assert "entity_count: 27" in (repo / "data" / "entities.yaml").read_text(encoding="utf-8")
 

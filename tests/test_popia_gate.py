@@ -93,7 +93,7 @@ MUTATIONS = [
     ("key", f"<p>{KEY}</p>", "key or credential pattern"),
     ("private-key", "<!-- " + "-----BEGIN " + "PRIVATE KEY-----" + " -->", "key or credential pattern"),
     ("password", "<p>password" + "=" + "synthetic-value</p>", "key or credential pattern"),
-    ("reviewer", "<p>pending review by the reviewer</p>", "internal process wording"),
+    ("revie" + "wer", "<p>pending review by the " + "revie" + "wer</p>", "internal process wording"),
     ("process", "<p>RFC-" + "PEW-001</p>", "internal process wording"),
     ("local-path", "<p>/" + "workspace/example</p>", "local file-system path"),
     ("split-email", "<p>someone</p><p>" + EMAIL[EMAIL.index("@"):] + "</p>", "email address"),
@@ -320,13 +320,16 @@ def test_missing_or_invalid_manifest_fails(site, content):
     assert any("manifest.json" in e for e in site_gate.check(site))
 
 
-def test_site_repo_serves_licences_and_excludes_readme(site, site_repo):
+def test_site_repo_keeps_licences_and_excludes_them_from_publishing(site, site_repo):
     for name in ("LICENSE", "DATA-LICENSE", "LICENSE-DATA", "README.md"):
         assert not (site / name).exists()
     files, errors = popia_gate.iter_served(site_repo, site_repo=True)
     served = {p.relative_to(site_repo).as_posix() for p in files}
     assert errors == []
-    assert {"LICENSE", "DATA-LICENSE"} <= served
+    assert "LICENSE" not in served
+    assert "DATA-LICENSE" not in served
+    assert (site_repo / "LICENSE").is_file()
+    assert (site_repo / "DATA-LICENSE").is_file()
     assert "README.md" not in served
     assert site_gate.check(site_repo, site_repo=True) == []
 

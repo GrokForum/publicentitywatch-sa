@@ -302,6 +302,11 @@ def build(out):
     }
     for d in ents:
         pages[f'entities/{d["id"]}/index.html'] = entity_page(d)
+    pages["404.html"] = page(
+        "/404.html",
+        "Page not found",
+        '<h1>Page not found</h1>\n<p>This page is not on the draft site. The <a href="/">home page</a> is on this draft site.</p>',
+    )
     for rel, content in pages.items():
         fp = out / rel
         fp.parent.mkdir(parents=True, exist_ok=True)
@@ -341,11 +346,54 @@ METHOD = """<h1>Method</h1>
 <p>Office holders are named only in their public role. Private persons are not named.</p>"""
 
 
+SITE_REPO_KEEP = {
+    ".git", ".github", "changes", "README.md", "STATUS.md", "_config.yml",
+    "LICENSE", "DATA-LICENSE", "COMMERCIAL.md",
+}
+
+
+def sync_site_repo(built, site_repo):
+    """Copy a built site into the site repository without removing repository files."""
+    built = Path(built)
+    site_repo = Path(site_repo)
+    if not built.is_dir() or not site_repo.is_dir():
+        raise SystemExit("built site or site repository missing")
+    for required in (".github/CODEOWNERS", ".github/workflows/pr-check.yml"):
+        if not (site_repo / required).is_file() or (site_repo / required).is_symlink():
+            raise SystemExit(f"{required} missing from the site repository")
+    for root in (built, site_repo):
+        for path in root.rglob("*"):
+            if path.is_symlink():
+                raise SystemExit("symbolic link in the built site or site repository")
+    generated = set()
+    for src in sorted(built.rglob("*")):
+        if not src.is_file():
+            continue
+        rel = src.relative_to(built)
+        if rel.parts[0] in SITE_REPO_KEEP:
+            continue
+        dest = site_repo / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(src.read_bytes())
+        generated.add(rel.as_posix())
+    for dest in sorted(site_repo.rglob("*")):
+        if not dest.is_file():
+            continue
+        rel = dest.relative_to(site_repo)
+        if rel.parts[0] in SITE_REPO_KEEP:
+            continue
+        if rel.as_posix() not in generated and dest.suffix.lower() in {".html", ".css", ".txt", ".json", ".xml"}:
+            dest.unlink()
+    return len(generated)
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Build the PublicEntityWatch draft site from data/entities/*.json.")
     parser.add_argument("output_dir", nargs="?", default=str(ROOT / "build" / "site"), help="directory for the generated site")
+    parser.add_argument("--sync-site-repo", help="copy the built site into this site repository and keep repository files")
     args = parser.parse_args(argv)
     print(f"built {build(args.output_dir)} pages")
+    if args.sync_site_repo:
+        print(f"synced {sync_site_repo(args.output_dir, args.sync_site_repo)} files")
     return 0
 
 
