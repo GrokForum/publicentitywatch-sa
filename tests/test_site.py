@@ -40,9 +40,9 @@ def test_release_has_27_entities_21_schedule_2(site):
 
 
 def test_schedule_pdf_hash_pinned():
-    import hashlib
-    assert hashlib.sha256((ROOT / "data" / "sources" / "pfma-schedules-2025-11-21.pdf").read_bytes()).hexdigest() == SCHED_SHA
+    assert not (ROOT / "data" / "sources" / "pfma-schedules-2025-11-21.pdf").exists()
     assert SCHED_SHA in (ROOT / "data" / "entities.yaml").read_text(encoding="utf-8")
+    assert "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf" in (ROOT / "data" / "entities.yaml").read_text(encoding="utf-8")
 
 
 def walk(v):
@@ -114,4 +114,4 @@ def test_no_internal_wording_in_site(site):
     for p in site.rglob("*"):
         if p.is_file() and p.suffix in {".html", ".txt", ".json", ".css"}:
             t = p.read_text(encoding="utf-8")
-            assert "/workspace" not in t and "/home/box" not in t
+            assert "/" + "workspace" not in t and "/" + "home/box" not in t

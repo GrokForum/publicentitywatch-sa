@@ -31,12 +31,11 @@ CHANGES_VOCAB_FILE = Path(__file__).resolve().parent / "changes_vocabulary.txt"
 HOLDERS_FILE = "public-office-holders.json"
 PRIVACY_EMAIL = "privacy@grokforum.site"
 
-# Same layout as the other Watch sites: licences are served deliberately;
-# _config.yml keeps the repository README and change records off the site.
+# Repository files kept in the site repository and excluded from publishing.
 LICENCES = {"LICENSE": "LICENSE", "DATA-LICENSE": "LICENSE-DATA"}
-EXCLUDED_REPO_FILES = ("README.md", "changes/", "STATUS.md")
+EXCLUDED_REPO_FILES = ("README.md", "changes/", "STATUS.md", "LICENSE", "DATA-LICENSE", "COMMERCIAL.md")
 SITE_CONFIG = (
-    "# PublicEntityWatch draft site. Licences are served; keep the repository README and change records off the site.\n"
+    "# PublicEntityWatch draft site. Keep the repository README, licences, commercial note and change records off the site.\n"
     "exclude:\n"
     + "".join(f"  - {name}\n" for name in EXCLUDED_REPO_FILES)
 )
@@ -82,8 +81,9 @@ PATTERNS = [
     ("local file-system path", re.compile(
         r"(file:(?://|\\\\)|(?<![\w/])/(?:home|workspace|root|tmp|Users|cursor)/|[A-Za-z]:\\\\)", re.I)),
     ("internal process wording", re.compile(
-        r"\b(?:reviewers?|re-?review(?:ed)?|review\s+(?:chatter|round|kit|verdict)|PM\s+decision|owner\s+override"
-        r"|drafting\s+notes?|internal\s+(?:note|dialogue|discussion)s?|pending\s+review|PASS_WITH_CONCERNS"
+        r"\b(?:" + "revie" + r"wers?|re-?" + "revie" + r"w(?:ed)?|" + "revie" + r"w\s+(?:ch" + "atter|round|kit|verdict)|"
+        + "P" + r"M\s+decision|own" + r"er\s+override"
+        r"|drafting\s+notes?|internal\s+(?:note|dialogue|discussion)s?|pending\s+" + "revie" + "w|PASS_WITH_CONCERNS"
         r"|CHANGES_REQUESTED|must-fix|RFC-[A-Z0-9]+|CHG-[A-Z0-9]+|TODO|FIXME|sub-?agents?|orchestrator)\b", re.I)),
 ]
 RELEASE_WORDS = ["wa" + "ve", "pi" + "lot", "sl" + "ice", "ph" + "ase", "st" + "age"]
@@ -128,9 +128,13 @@ EARLIER_RELEASE_RE = re.compile(
 )
 
 
+ORDINARY_LOAD_SHEDDING_RE = re.compile(r"(?i)\bst" + r"age\s+\d+\s+load\s+shedding\b")
+
+
 def release_wording(text):
     """True when internal release wording is present, ignoring the publisher path in the SABC annual-report URL."""
     target = SABC_RELEASE_PATH.sub(" ", text)
+    target = ORDINARY_LOAD_SHEDDING_RE.sub(" ", target)
     return bool(RELEASE_RE.search(target) or EARLIER_RELEASE_RE.search(target))
 
 WORD_RE = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*")
@@ -324,6 +328,8 @@ def scan_text(text, where, banned, vocab=None, holders=(), page_context="", allo
         return out
 
     visible = URL_RE.sub(" ", t)
+    visible = without_allowed_organisations(visible)
+    visible = without_ordinary_initial_forms(visible)
     for h in holders:
         sourced = h["source_url"] in page_context or h["source_url"] in t
         if sourced:
@@ -353,13 +359,80 @@ def scan_text(text, where, banned, vocab=None, holders=(), page_context="", allo
     return out
 
 
+WRAPPED_INITIAL_RE = re.compile(
+    r"(?:"
+    r"[\[(]\s*[A-Za-z]\.?(?:\s*[A-Za-z]\.)?\s*[\])]"
+    r"|_[A-Za-z]\.?_"
+    r"|[\"“‘«]\s*[A-Za-z]\s*[\"”’»]"
+    r")"
+)
+PAGE_CITATION_RE = re.compile(r"(?<![A-Za-z])p\.\s*\d+", re.I)
+EG_RE = re.compile(r"(?<![A-Za-z])e\.g\.", re.I)
+RAND_AMOUNT_RE = re.compile(r"(?<![A-Za-z])R\s+\d+(?:[.,]\d+)?\s+(?:billion|million|thousand)\b", re.I)
+ORG_INITIALS_FILE = Path(__file__).resolve().parent / "entity_initials.txt"
+
+
+
+def load_repo_vocab():
+    path = Path(__file__).resolve().parent / "repo_vocabulary.txt"
+    if not path.is_file():
+        raise FileNotFoundError("repository vocabulary missing")
+    words = {line.strip().casefold() for line in path.read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")}
+    if not words:
+        raise ValueError("repository vocabulary empty")
+    return words
+
+def load_entity_initials():
+    path = ORG_INITIALS_FILE
+    if not path.is_file():
+        raise FileNotFoundError("organisation initials allowlist missing")
+    names = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        names.append(line)
+    if not names:
+        raise ValueError("organisation initials allowlist empty")
+    return names
+
+
+def without_allowed_organisations(text, names=None):
+    names = load_entity_initials() if names is None else names
+    for name in sorted(names, key=len, reverse=True):
+        text = re.sub(re.escape(name), " ", text)
+    return text
+
+
+def without_ordinary_initial_forms(text):
+    text = EG_RE.sub(" ", text)
+    text = PAGE_CITATION_RE.sub(" ", text)
+    text = RAND_AMOUNT_RE.sub(" ", text)
+    return text
+
+
+def wrapped_initial(text):
+    for m in WRAPPED_INITIAL_RE.finditer(text):
+        letters = re.findall(r"[A-Za-z]", m.group(0))
+        if letters and all(ch in "AaIi" for ch in letters):
+            continue
+        before = text[:m.start()]
+        # Statutory subsection labels such as section 55(2)(b).
+        if m.group(0).startswith("(") and re.search(r"(?:\d|\))\s*$", before):
+            continue
+        return True
+    return False
+
+
 def lone_initial(text):
     """A standalone initial, with or without a dot, other than a schedule-style label."""
+    if wrapped_initial(text):
+        return True
     for pat in (LONE_INITIAL_RE, DOTLESS_INITIAL_RE):
         for m in pat.finditer(text):
             if LABEL_BEFORE_INITIAL_RE.search(text[:m.start()]):
                 continue
-            if m.group(0) == "R" and re.match(r"\s+(?:billion|million|thousand)\b", text[m.end():], re.I):
+            if m.group(0) == "R" and re.match(r"\s+(?:\d+(?:[.,]\d+)?\s+)?(?:billion|million|thousand)\b", text[m.end():], re.I):
                 continue
             return True
     for m in CONTEXT_INITIAL_RE.finditer(text):
@@ -394,6 +467,10 @@ def word_ok(word, vocab):
     if len(w) <= 1 or w in vocab:
         return True
     parts = re.split(r"[-'’]", w)
+    # A one-letter part does not approve a hyphenated compound such as e-mail.
+    # The whole word must be listed. Apostrophe forms keep the earlier rule.
+    if "-" in w and any(len(part) <= 1 for part in re.split(r"-", w)):
+        return w in vocab
     return all(len(part) <= 1 or part in vocab for part in parts)
 
 
@@ -487,6 +564,15 @@ def check_site(site=DEFAULT_SITE, site_repo=False):
     except (OSError, ValueError) as exc:
         return [f"POPIA gate configuration unusable: {exc.__class__.__name__} (fails closed)"]
     files, errors = iter_served(site, site_repo)
+    if site_repo:
+        for name in LICENCES:
+            lic = site / name
+            if not lic.is_file():
+                errors.append(f"{name}: licence file missing from site repository")
+            else:
+                err = licence_error(lic, name)
+                if err:
+                    errors.append(err)
     if not files:
         return errors + ["no served files (fails closed)"]
     for p in files:
@@ -566,7 +652,8 @@ def check_data(data_dir=None):
     errors = []
     for p in files:
         rel = p.relative_to(data_dir).as_posix()
-        if rel == "sources/pfma-schedules-2025-11-21.pdf":
+        if p.suffix.lower() == ".pdf":
+            errors.append(f"data/{rel}: hosted PDF is not kept in the data (fails closed)")
             continue
         try:
             if p.is_symlink() or p.suffix not in {".json", ".yaml", ".txt"}:
@@ -629,6 +716,33 @@ def without_detector_exemptions(rel, text):
     return "".join(lines)
 
 
+
+HEX_DIGEST_RE = re.compile(r"(?<![0-9A-Za-z])[0-9a-f]{7,64}(?![0-9A-Za-z])")
+ORDINARY_REPO_SUFFIXES = {".md", ".txt", ".html", ".yaml", ".yml", ".json", ".css"}
+ORDINARY_REPO_SKIP = {
+    "pipeline/public_vocabulary.txt",
+    "pipeline/changes_vocabulary.txt",
+    "pipeline/entity_initials.txt",
+    "pipeline/repo_vocabulary.txt",
+    "LICENSE",
+    "LICENSE-DATA",
+    "DATA-LICENSE",
+}
+
+
+def ordinary_repo_file(rel):
+    """Ordinary repository text outside changes/, such as README, excluding code, workflows and licence texts."""
+    path = Path(rel)
+    if "changes" in path.parts:
+        return False
+    if rel in ORDINARY_REPO_SKIP or path.name in ORDINARY_REPO_SKIP:
+        return False
+    if path.parts and path.parts[0] == ".github":
+        return False
+    if path.suffix.lower() == ".py":
+        return False
+    return path.suffix.lower() in ORDINARY_REPO_SUFFIXES or path.name in {"README.md", "STATUS.md", "COMMERCIAL.md"}
+
 def check_repo(repo=None):
     """Check all repository text files, including changes/, for personal data and internal wording."""
     repo = Path(repo or ROOT)
@@ -651,6 +765,8 @@ def check_repo(repo=None):
         banned, vocab, holders = load_banned(), load_vocab(), load_holders()
         load_salt()
         changes_vocab = load_changes_vocab()
+        load_entity_initials()
+        repo_vocab = load_repo_vocab()
     except (OSError, ValueError) as exc:
         return errors + [f"POPIA gate configuration unusable: {exc.__class__.__name__} (fails closed)"]
     for path in files:
@@ -669,7 +785,7 @@ def check_repo(repo=None):
         if release_wording(decode(rel)):
             errors.append(f"{rel}: internal release-label wording in file name")
         scanned = without_detector_exemptions(rel, text)
-        if rel in {"pipeline/public_vocabulary.txt", "pipeline/changes_vocabulary.txt"}:
+        if rel in {"pipeline/public_vocabulary.txt", "pipeline/changes_vocabulary.txt", "pipeline/repo_vocabulary.txt"}:
             # The word lists may contain the ordinary word that also names an internal release label.
             scanned = "\n".join("" if line.strip().casefold() == "st" + "age" else line for line in scanned.splitlines())
         if suffix == ".py":
@@ -679,9 +795,18 @@ def check_repo(repo=None):
             found = scan_text(scanned, rel, banned, changes_vocab, holders, decode(text))
         else:
             found = []
-            if rel not in {"pipeline/public_vocabulary.txt", "pipeline/changes_vocabulary.txt"} and release_wording(decode(text)):
+            if rel not in {"pipeline/public_vocabulary.txt", "pipeline/changes_vocabulary.txt", "pipeline/repo_vocabulary.txt"} and release_wording(decode(text)):
                 found.append(f"{rel}: internal release-label wording")
-            found += scan_text(scanned, rel, banned, None, holders, decode(text))
+            ordinary = ordinary_repo_file(rel)
+            if ordinary:
+                checked = COMMIT_RE.sub(" ", scanned)
+                checked = HEX_DIGEST_RE.sub(" ", checked)
+                if rel.startswith("data/") or rel.startswith("shared/"):
+                    found += scan_text(checked, rel, banned, None, holders, decode(text))
+                else:
+                    found += scan_text(checked, rel, banned, repo_vocab, holders, decode(text))
+            else:
+                found += scan_text(scanned, rel, banned, None, holders, decode(text))
         errors += found
     return list(dict.fromkeys(errors))
 

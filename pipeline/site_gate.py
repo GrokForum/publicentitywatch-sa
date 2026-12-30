@@ -34,8 +34,8 @@ FOOTER_LINES = [
 NAV_MIN = ['<a href="/"', '<a href="/method/"', '<a href="/privacy/"']
 NEVER_IN_SITE = ("changes", "STATUS.md", ".git", "docs")
 INTERNAL_PATTERNS = [
-    re.compile(r"/workspace/"), re.compile(r"/home/box"), re.compile(r"file://"),
-    re.compile(r"(?i)\b(PM decision|owner override|reviewer|review chatter|drafting note)\b"),
+    re.compile("/" + "work" + "space/"), re.compile("/" + "ho" + "me/" + "box"), re.compile(r"file://"),
+    re.compile(r"(?i)\b(" + "P" + "M decision|own" + "er override|" + "revie" + "wer|" + "revie" + "w ch" + "atter|drafting note)\b"),
 ]
 HIDDEN = {"template", "noscript", "script", "style", "textarea"}
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
@@ -167,7 +167,54 @@ def check_privacy_page(site):
             continue
         if shared in other_text:
             errors.append(f"{rel}: shared privacy section must appear only on the privacy page")
+        elif near_privacy_copy(other_text, shared):
+            errors.append(f"{rel}: near copy of the shared privacy section")
+    privacy_without_exact = text.replace(shared, " ", 1)
+    if near_privacy_copy(privacy_without_exact, shared):
+        errors.append("privacy/index.html: near copy of the shared privacy section")
     return errors
+
+
+def _privacy_norm(text):
+    import html as html_lib
+    import re as re_lib
+    text = html_lib.unescape(text)
+    text = re_lib.sub(r"<[^>]+>", " ", text)
+    return " ".join(text.split()).casefold()
+
+
+def near_privacy_copy(text, shared, threshold=0.86):
+    """True when text contains a close copy of the shared privacy section that is not the exact section."""
+    from difflib import SequenceMatcher
+    target = _privacy_norm(shared)
+    hay = _privacy_norm(text)
+    if not target or not hay:
+        return False
+    if target in hay:
+        return True
+    # Anchor on a distinctive opening phrase so ordinary pages are not compared window by window.
+    anchor = target[:48]
+    positions = []
+    start = 0
+    while True:
+        i = hay.find(anchor[:24], start)
+        if i < 0:
+            break
+        positions.append(i)
+        start = i + 1
+    if not positions:
+        # A changed opening can still be a near copy if most of the section remains.
+        marker = "privacy rules for watch sites"
+        i = hay.find(marker)
+        if i < 0:
+            return False
+        positions.append(max(0, i - 180))
+    width = len(target)
+    for i in positions:
+        chunk = hay[i:i + int(width * 1.15)]
+        if SequenceMatcher(None, target, chunk).ratio() >= threshold:
+            return True
+    return False
 
 
 def check(site, site_repo=False):

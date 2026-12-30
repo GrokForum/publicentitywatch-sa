@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PDF = ROOT / "data/sources/pfma-schedules-2025-11-21.pdf"
+PINNED_SCHEDULE_SHA256 = "c0580a3841b37de866cc6a294383c27c8f6738a2f9441c6b2814c9fead38a4a0"
 SCHED_URL = "https://www.treasury.gov.za/legislation/pfma/public%20entities/2025-11-21%20Public%20institutions%20Sch%201-3D.pdf"
 NF = "not found"
 
@@ -205,6 +206,10 @@ def main(argv=None):
         description="Build data/entities.yaml and the entity JSON skeletons from the PFMA schedule text.",
         allow_abbrev=False)
     parser.add_argument(
+        "--pdf",
+        help="path to the National Treasury PFMA schedule PDF, checked against the pinned SHA-256",
+    )
+    parser.add_argument(
         "--force-overwrite-curated",
         action="store_true",
         help="overwrite all existing curated data in data/entities.yaml and data/entities/ with generated records")
@@ -215,6 +220,16 @@ def main(argv=None):
             f"Refusing to overwrite {len(existing)} existing curated data file(s). "
             "No files were changed. Use --force-overwrite-curated to replace them.",
             file=sys.stderr)
+        return 1
+    global PDF
+    if args.pdf:
+        PDF = Path(args.pdf)
+    if not PDF.is_file():
+        print("The schedule PDF is not stored in this repository. Pass --pdf with the source file.", file=sys.stderr)
+        return 1
+    digest = hashlib.sha256(PDF.read_bytes()).hexdigest()
+    if digest != PINNED_SCHEDULE_SHA256:
+        print("The schedule PDF does not match the pinned SHA-256. No files were changed.", file=sys.stderr)
         return 1
     generate()
     return 0
