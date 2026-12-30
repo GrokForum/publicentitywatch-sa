@@ -417,7 +417,6 @@ def wrapped_initial(text):
         if letters and all(ch in "AaIi" for ch in letters):
             continue
         before = text[:m.start()]
-        # Statutory subsection labels such as section 55(2)(b).
         if m.group(0).startswith("(") and re.search(r"(?:\d|\))\s*$", before):
             continue
         return True
