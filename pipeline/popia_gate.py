@@ -290,39 +290,61 @@ def role_patterns(h):
     ]
 
 
-def scan_text(text, where, banned, vocab=None, holders=(), page_context="", allow_local_paths=False, names=True):
+FULL_COMMIT_RE = re.compile(r"(?<![0-9A-Za-z])[0-9a-f]{40}(?![0-9A-Za-z])")
+# One recorded digest contains a 13-digit run whose date and checksum are not a valid identity number.
+REUSE_DIGEST_PATH = "data/reuse-manifest.json"
+REUSE_DIGEST = "f0f08aa07e3c51b7e2b2956bbc1d6bd9b956" + "7327572423c7bd4db6ff44eca6b5"
+
+
+def scan_text(text, where, banned, vocab=None, holders=(), page_context="", allow_local_paths=False, names=True,
+              skip_commits=False, reuse_digest=False):
     out = []
-    t = SHA_RE.sub(" ", decode(text))
+    original = decode(text)
     # The published privacy notice names categories of personal information; allow only its exact wording.
-    t = t.replace(PRIVACY_RULE_7, " ")
+    original = original.replace(PRIVACY_RULE_7, " ")
+    # Leave hashes out only for the vocabulary and name checks.
+    t = SHA_RE.sub(" ", original)
+    if skip_commits:
+        t = FULL_COMMIT_RE.sub(" ", t)
 
     def add(kind):
         msg = f"{where}: {kind}"
         if msg not in out:
             out.append(msg)
 
-    for kind, pat in PATTERNS:
-        if kind == "local file-system path" and allow_local_paths:
-            continue
-        target = t
-        if kind == "address pattern":
-            target = URL_RE.sub(" ", t)
-        if pat.search(target):
-            add(kind)
-    low = t.lower()
-    if "@" in low or "(at)" in low or "[at]" in low:
-        for m in EMAIL_RE.finditer(t):
-            if re.sub(r"\s+", "", m.group(0)).lower() != PRIVACY_EMAIL:
-                add("email address other than the privacy contact")
-    if re.search(r"(?:^|\s)tel:", t, re.I):
-        add("phone-number pattern")
-    tokens = re.findall(r"[a-z0-9]+", low)
-    grams = set(tokens) | {f"{a} {b}" for a, b in zip(tokens, tokens[1:])}
+    # Personal-data and internal checks use the original decoded text.
+    # The separated text is also checked so that no earlier detection is lost at a boundary.
+    targets = [original] if original == t else [original, t]
     salt = load_salt()
-    if any(term_digest(g, salt) in banned for g in grams):
-        add("internal name")
-    if release_wording(t):
-        add("internal release-label wording")
+    for index, t in enumerate(targets):
+        for kind, pat in PATTERNS:
+            if kind == "local file-system path" and allow_local_paths:
+                continue
+            target = t
+            if (kind == "identity-number pattern" and reuse_digest and where == REUSE_DIGEST_PATH
+                    and index == 0):
+                target = re.sub(r"(?<![0-9A-Za-z])" + REUSE_DIGEST + r"(?![0-9A-Za-z])", " ", target, count=1)
+            if kind == "address pattern":
+                target = URL_RE.sub(" ", t)
+            if pat.search(target):
+                add(kind)
+        low = t.lower()
+        if "@" in low or "(at)" in low or "[at]" in low:
+            for m in EMAIL_RE.finditer(t):
+                if re.sub(r"\s+", "", m.group(0)).lower() != PRIVACY_EMAIL:
+                    add("email address other than the privacy contact")
+        if re.search(r"(?:^|\s)tel:", t, re.I):
+            add("phone-number pattern")
+        tokens = re.findall(r"[a-z0-9]+", low)
+        grams = set(tokens) | {f"{a} {b}" for a, b in zip(tokens, tokens[1:])}
+        if any(term_digest(g, salt) in banned for g in grams):
+            add("internal name")
+        if release_wording(t):
+            add("internal release-label wording")
+
+    t = SHA_RE.sub(" ", original)
+    if skip_commits:
+        t = FULL_COMMIT_RE.sub(" ", t)
 
     if not names:
         return out
@@ -364,6 +386,13 @@ WRAPPED_INITIAL_RE = re.compile(
     r"[\[(]\s*[A-Za-z]\.?(?:\s*[A-Za-z]\.)?\s*[\])]"
     r"|_[A-Za-z]\.?_"
     r"|[\"“‘«]\s*[A-Za-z]\s*[\"”’»]"
+    r"|[{【〈《〔［｛（「『‹]\s*[A-Za-z]\.?(?:[A-Za-z]\.?)?\s*[}】〉》〕］｝）」』›]"
+    r"|[\[({【〈《〔［｛（「『‹]\s*[A-Za-z]\.?(?:(?:\s+|\s*,\s*)[A-Za-z]\.?){1,3}\s*[\])}】〉》〕］｝）」』›]"
+    r"|(?<!\*)\*{1,2}[A-Za-z]\.?\*{1,2}(?!\*)"
+    r"|`[A-Za-z]\.?`"
+    r"|~{1,2}[A-Za-z]\.?~{1,2}"
+    r"|<\s+[A-Za-z]\.?\s+>"
+    r"|<(?:[B-HJ-Z])\.?>"
     r")"
 )
 PAGE_CITATION_RE = re.compile(r"(?<![A-Za-z])p\.\s*\d+", re.I)
@@ -637,6 +666,49 @@ def walk(v):
             yield from walk(x)
 
 
+def reuse_digest_index(doc):
+    """Position of exports[1].sha256 when it is the one recorded digest."""
+    if not isinstance(doc, dict):
+        return None
+    exports = doc.get("exports")
+    if not isinstance(exports, list) or len(exports) < 2:
+        return None
+    entry = exports[1]
+    if not isinstance(entry, dict) or entry.get("sha256") != REUSE_DIGEST:
+        return None
+    count = 0
+
+    def find(v):
+        nonlocal count
+        if isinstance(v, str) or (isinstance(v, int) and not isinstance(v, bool)):
+            count += 1
+            return None
+        if isinstance(v, dict):
+            for k, x in v.items():
+                count += 1
+                if v is entry and k == "sha256":
+                    return count
+                found = find(x)
+                if found is not None:
+                    return found
+        elif isinstance(v, list):
+            for x in v:
+                found = find(x)
+                if found is not None:
+                    return found
+        return None
+
+    return find(doc)
+
+
+def reuse_manifest_permits(text):
+    try:
+        doc = json.loads(text)
+    except ValueError:
+        return False
+    return reuse_digest_index(doc) is not None and decode(text).count(REUSE_DIGEST) == 1
+
+
 def check_data(data_dir=None):
     data_dir = Path(data_dir or ROOT / "data")
     if not data_dir.is_dir():
@@ -659,18 +731,22 @@ def check_data(data_dir=None):
                 raise ValueError("unexpected data file")
             text = p.read_text(encoding="utf-8")
             if p.suffix == ".json":
-                parts = list(walk(json.loads(text)))
+                doc = json.loads(text)
+                parts = list(walk(doc))
             else:
                 parts = text.splitlines()
         except (OSError, ValueError):
             errors.append(f"data/{rel}: unreadable, unexpected or invalid data file (fails closed)")
             continue
         context = decode(text)
-        for s in parts:
+        allowed_index = None
+        if f"data/{rel}" == REUSE_DIGEST_PATH and p.suffix == ".json":
+            allowed_index = reuse_digest_index(doc)
+        for index, s in enumerate(parts):
             # The holder register itself necessarily lists names and roles in separate fields.
             is_holder_list = rel == HOLDERS_FILE
             errors += scan_text(s, f"data/{rel}", banned, vocab, holders, context,
-                                names=not is_holder_list)
+                                names=not is_holder_list, reuse_digest=index == allowed_index)
     return list(dict.fromkeys(errors))
 
 
@@ -789,8 +865,7 @@ def check_repo(repo=None):
         if suffix == ".py":
             scanned = DECORATOR_RE.sub(r"\1", scanned)
         if is_change:
-            scanned = COMMIT_RE.sub(" ", scanned)
-            found = scan_text(scanned, rel, banned, changes_vocab, holders, decode(text))
+            found = scan_text(scanned, rel, banned, changes_vocab, holders, decode(text), skip_commits=True)
         else:
             found = []
             if rel not in {"pipeline/public_vocabulary.txt", "pipeline/changes_vocabulary.txt", "pipeline/repo_vocabulary.txt"} and release_wording(decode(text)):
@@ -798,7 +873,9 @@ def check_repo(repo=None):
             ordinary = ordinary_repo_file(rel)
             if ordinary:
                 # Personal-data and internal-content checks use the original text.
-                found += scan_text(scanned, rel, banned, None, holders, decode(text), names=False)
+                permit = rel == REUSE_DIGEST_PATH and reuse_manifest_permits(scanned)
+                found += scan_text(scanned, rel, banned, None, holders, decode(text), names=False,
+                                   reuse_digest=permit)
                 # Only full commit identifiers and SHA-256 digests are left out, and only for vocabulary checks.
                 checked = COMMIT_RE.sub(" ", scanned)
                 checked = SHA_RE.sub(" ", checked)

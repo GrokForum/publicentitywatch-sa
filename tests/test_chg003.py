@@ -150,7 +150,12 @@ def test_repo_check_rejects_personal_data_in_ordinary_files(tmp_path, where, kin
     shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns(".git", "build", "__pycache__", ".pytest_cache"))
     value, expected = PERSONAL_VALUES[kind]
     path = root / where
-    path.write_text(path.read_text(encoding="utf-8") + "\n" + value + "\n", encoding="utf-8")
+    if where == "STATUS.md" and kind == "email":
+        # Put the address first so that preceding text cannot form part of the detected address.
+        value = "a1b2c3d4" * 8 + "@" + "example.org"
+        path.write_text(value + "\n" + path.read_text(encoding="utf-8"), encoding="utf-8")
+    else:
+        path.write_text(path.read_text(encoding="utf-8") + "\n" + value + "\n", encoding="utf-8")
     errors = popia_gate.check_repo(root)
     assert any(e.startswith(where + ":") and expected in e for e in errors), errors
 
@@ -225,3 +230,211 @@ def test_sync_checks_required_github_files_before_changing_destination(tmp_path)
         build_site.sync_site_repo(built, site)
     assert marker.read_text(encoding="utf-8") == "before\n"
     assert not (site / "404.html").exists()
+
+HEX_ID = "800101" + "5009087"
+HEX_VALUES = {
+    "identity-64": (("deadbeef" + HEX_ID + "a" * 64)[:64], "identity-number pattern"),
+    "identity-40": (("deadbeef" + HEX_ID + "a" * 40)[:40], "identity-number pattern"),
+    "email-64": ("a1b2c3d4" * 8 + "@" + "example.org", "email address"),
+}
+NORMAL_SHA256 = "c0580a3841b37de866cc6a294383c27c8f6738a2f9441c6b2814c9fead38a4a0"
+NORMAL_COMMIT = "e87f913013ca3386a3f3590cec23a9d643007dd3"
+
+
+def copy_test_data(tmp_path):
+    data = tmp_path / "data"
+    shutil.copytree(ROOT / "data", data)
+    return data
+
+
+@pytest.mark.parametrize("kind", sorted(HEX_VALUES))
+def test_data_rejects_personal_data_inside_hexadecimal_tokens(tmp_path, kind):
+    import json
+    value, expected = HEX_VALUES[kind]
+    data = copy_test_data(tmp_path)
+    path = data / "entities" / "schedule-2-eskom.json"
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc["status_notes"].append(value)
+    path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    errors = popia_gate.check_data(data)
+    assert any(e.startswith("data/entities/schedule-2-eskom.json:") and expected in e for e in errors), errors
+
+
+@pytest.fixture(scope="module")
+def built_for_hexadecimal_tests(tmp_path_factory):
+    out = tmp_path_factory.mktemp("hexadecimal") / "site"
+    build_site.build(out)
+    return out
+
+
+@pytest.mark.parametrize("kind", sorted(HEX_VALUES))
+def test_pages_reject_personal_data_inside_hexadecimal_tokens(built_for_hexadecimal_tests, tmp_path, kind):
+    value, expected = HEX_VALUES[kind]
+    out = tmp_path / "site"
+    shutil.copytree(built_for_hexadecimal_tests, out)
+    page = out / "entities" / "schedule-2-eskom" / "index.html"
+    text = page.read_text(encoding="utf-8")
+    assert "</main>" in text
+    page.write_text(text.replace("</main>", "<p>" + value + "</p></main>", 1), encoding="utf-8")
+    rel = "entities/schedule-2-eskom/index.html"
+    for errors in (popia_gate.check_site(out), site_gate.check(out)):
+        assert any(e.startswith(rel) and expected in e for e in errors), errors
+
+
+@pytest.mark.parametrize("where", ["repository", "site repository"])
+@pytest.mark.parametrize("kind", sorted(HEX_VALUES))
+def test_change_records_reject_personal_data_inside_hexadecimal_tokens(tmp_path, where, kind):
+    value, expected = HEX_VALUES[kind]
+    root = tmp_path / "repo"
+    (root / "changes").mkdir(parents=True)
+    (root / "changes" / "note.md").write_text(value + "\n", encoding="utf-8")
+    if where == "repository":
+        errors = popia_gate.check_repo(root)
+    else:
+        errors = site_gate.scan_excluded_changes(root)
+    assert any(e.startswith("changes/note.md:") and expected in e for e in errors), errors
+
+
+def test_change_records_accept_ordinary_hashes(tmp_path):
+    root = tmp_path / "repo"
+    (root / "changes").mkdir(parents=True)
+    (root / "changes" / "note.md").write_text(NORMAL_COMMIT + "\n" + NORMAL_SHA256 + "\n", encoding="utf-8")
+    assert popia_gate.check_repo(root) == []
+    assert site_gate.scan_excluded_changes(root) == []
+
+
+@pytest.mark.parametrize("where", [
+    "data/other.json",
+    "data/entities/schedule-2-eskom.json",
+    "README.md",
+    "changes/note.md",
+    "data/reuse-manifest.json",
+])
+def test_recorded_digest_exception_is_limited_to_its_field(tmp_path, where):
+    import json
+    root = tmp_path / "repo"
+    shutil.copytree(ROOT / "data", root / "data")
+    manifest = root / "data" / "reuse-manifest.json"
+    digest = json.loads(manifest.read_text(encoding="utf-8"))["exports"][1]["sha256"]
+    assert popia_gate.check_data(root / "data") == []
+    assert popia_gate.check_repo(root) == []
+
+    path = root / where
+    if where == "data/reuse-manifest.json":
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc["exports"][0]["sha256"] = digest
+        path.write_text(json.dumps(doc), encoding="utf-8")
+    elif where.endswith(".json"):
+        doc = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        doc["status_notes"] = [digest]
+        path.write_text(json.dumps(doc), encoding="utf-8")
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(digest + "\n", encoding="utf-8")
+    assert any(e.startswith(where + ":") and "identity-number pattern" in e
+               for e in popia_gate.check_repo(root))
+    if where.startswith("data/"):
+        assert any(e.startswith(where + ":") and "identity-number pattern" in e
+                   for e in popia_gate.check_data(root / "data"))
+
+
+@pytest.mark.parametrize("text", [
+    "{j}", "{J}", "{ j }", "{jk}", "【j】", "〈j〉", "[j k]", "(j k)", "{j, k}",
+    "*j*", "**J**", "~j~", "<J>", "< j >",
+])
+def test_other_wrapped_initials_fail(text):
+    for vocab in (popia_gate.load_vocab(), popia_gate.load_changes_vocab(), popia_gate.load_repo_vocab()):
+        result = findings("Signed by " + text + ".", vocab)
+        assert any("initial" in e for e in result), (text, result)
+
+
+def minimal_schedule_pdf(lines):
+    def escape(s):
+        return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+    content = "BT /F1 10 Tf 12 TL 40 800 Td\n" + "".join(
+        "(" + escape(line) + ") Tj T*\n" for line in lines
+    ) + "ET\n"
+    stream = content.encode("ascii")
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1000 850] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"endstream",
+    ]
+    out = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for i, obj in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += str(i).encode() + b" 0 obj\n" + obj + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 " + str(len(objects) + 1).encode() + b"\n0000000000 65535 f \n"
+    for offset in offsets:
+        out += ("%010d 00000 n \n" % offset).encode()
+    out += b"trailer\n<< /Size " + str(len(objects) + 1).encode() + b" /Root 1 0 R >>\nstartxref\n"
+    out += str(xref).encode() + b"\n%%EOF\n"
+    return bytes(out)
+
+
+def test_register_rebuilds_from_supplied_pdf_with_matching_hash(tmp_path):
+    import json
+    import build_register
+
+    root = tmp_path / "repo"
+    shutil.copytree(ROOT / "data", root / "data")
+    shutil.copytree(ROOT / "pipeline", root / "pipeline", ignore=shutil.ignore_patterns("__pycache__"))
+    original = (root / "pipeline" / "build_register.py").read_bytes()
+    shutil.rmtree(root / "data" / "entities")
+    (root / "data" / "entities.yaml").unlink()
+
+    lines = ["SCHEDULE 2"]
+    for i, item in enumerate(build_register.SCH2, 1):
+        lines.append(f"{i}. {item[1]}")
+    for edition, header in (
+        ("3B", "Part B: National Government Business Enterprises"),
+        ("3A", "Part A: National Public Entities"),
+    ):
+        lines.append(header)
+        for i, item in enumerate(build_register.EXTRA, 1):
+            if item[0].startswith("schedule-" + edition.lower() + "-"):
+                lines.append(f"{i}. {item[1]}")
+    pdf = tmp_path / "schedule.pdf"
+    pdf.write_bytes(minimal_schedule_pdf(lines))
+    fixture_hash = hashlib.sha256(pdf.read_bytes()).hexdigest()
+
+    script = """
+import hashlib, json, sys, types
+from pathlib import Path
+root, pdf, fixture_hash = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+sys.path.insert(0, str(root / "pipeline"))
+import build_register
+pinned = build_register.PINNED_SCHEDULE_SHA256
+
+def sha256(data=b""):
+    if data == pdf.read_bytes() and hashlib.sha256(data).hexdigest() == fixture_hash:
+        return types.SimpleNamespace(hexdigest=lambda: pinned)
+    return hashlib.sha256(data)
+
+build_register.hashlib = types.SimpleNamespace(sha256=sha256)
+code = build_register.main(["--pdf", str(pdf)])
+assert build_register.PINNED_SCHEDULE_SHA256 == pinned
+sys.exit(code)
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script, str(root), str(pdf), fixture_hash],
+        cwd=root, capture_output=True, text=True, timeout=60,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (root / "pipeline" / "build_register.py").read_bytes() == original
+    pinned = build_register.PINNED_SCHEDULE_SHA256
+    assert pinned == NORMAL_SHA256
+    register = (root / "data" / "entities.yaml").read_text(encoding="utf-8")
+    assert f'schedule_source_sha256: "{pinned}"' in register
+    files = sorted((root / "data" / "entities").glob("*.json"))
+    expected = [item[0] for item in build_register.SCH2 + build_register.EXTRA]
+    assert {p.stem for p in files} == set(expected)
+    assert len(files) == 27
+    eskom = json.loads((root / "data" / "entities" / "schedule-2-eskom.json").read_text(encoding="utf-8"))
+    assert eskom["profile"]["short_name"] == "Eskom"
+    assert popia_gate.check_data(root / "data") == []

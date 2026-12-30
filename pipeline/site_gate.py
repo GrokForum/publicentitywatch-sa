@@ -123,8 +123,8 @@ def scan_excluded_changes(site):
             continue
         if popia_gate.release_wording(popia_gate.decode(rel)):
             errors.append(f"{rel}: internal release-label wording in file name")
-        scanned = popia_gate.COMMIT_RE.sub(" ", text)
-        errors.extend(popia_gate.scan_text(scanned, rel, banned, vocab, holders, popia_gate.decode(text)))
+        errors.extend(popia_gate.scan_text(text, rel, banned, vocab, holders, popia_gate.decode(text),
+                                           skip_commits=True))
         for pat in INTERNAL_PATTERNS:
             if pat.search(text):
                 errors.append(f"{rel}: internal path or process wording present")
