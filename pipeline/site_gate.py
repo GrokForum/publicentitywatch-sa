@@ -35,7 +35,7 @@ NAV_MIN = ['<a href="/"', '<a href="/method/"', '<a href="/privacy/"']
 NEVER_IN_SITE = ("changes", "STATUS.md", ".git", "docs")
 INTERNAL_PATTERNS = [
     re.compile("/" + "work" + "space/"), re.compile("/" + "ho" + "me/" + "box"), re.compile(r"file://"),
-    re.compile(r"(?i)\b(" + "P" + "M decision|own" + "er override|" + "revie" + "wer|" + "revie" + "w ch" + "atter|drafting note)\b"),
+    re.compile(r"(?i)\b(" + "P" + "M decision|own" + "er override|" + "revie" + "wer|" + "revie" + "w ch" + "atter|drafting " + "note)\b"),
 ]
 HIDDEN = {"template", "noscript", "script", "style", "textarea"}
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}

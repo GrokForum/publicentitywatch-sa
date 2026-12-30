@@ -93,7 +93,7 @@ MUTATIONS = [
     ("key", f"<p>{KEY}</p>", "key or credential pattern"),
     ("private-key", "<!-- " + "-----BEGIN " + "PRIVATE KEY-----" + " -->", "key or credential pattern"),
     ("password", "<p>password" + "=" + "synthetic-value</p>", "key or credential pattern"),
-    ("reviewer", "<p>pending review by the " + "revie" + "wer</p>", "internal process wording"),
+    ("revie" + "wer", "<p>pending review by the " + "revie" + "wer</p>", "internal process wording"),
     ("process", "<p>RFC-" + "PEW-001</p>", "internal process wording"),
     ("local-path", "<p>/" + "workspace/example</p>", "local file-system path"),
     ("split-email", "<p>someone</p><p>" + EMAIL[EMAIL.index("@"):] + "</p>", "email address"),

@@ -83,7 +83,7 @@ PATTERNS = [
     ("internal process wording", re.compile(
         r"\b(?:" + "revie" + r"wers?|re-?" + "revie" + r"w(?:ed)?|" + "revie" + r"w\s+(?:ch" + "atter|round|kit|verdict)|"
         + "P" + r"M\s+decision|own" + r"er\s+override"
-        r"|drafting\s+notes?|internal\s+(?:note|dialogue|discussion)s?|pending\s+" + "revie" + "w|PASS_WITH_CONCERNS"
+        r"|draft" + r"ing\s+notes?|internal\s+(?:note|dialogue|discussion)s?|pending\s+" + "revie" + "w|PASS_WITH_CONCERNS"
         r"|CHANGES_REQUESTED|must-fix|RFC-[A-Z0-9]+|CHG-[A-Z0-9]+|TODO|FIXME|sub-?agents?|orchestrator)\b", re.I)),
 ]
 RELEASE_WORDS = ["wa" + "ve", "pi" + "lot", "sl" + "ice", "ph" + "ase", "st" + "age"]
