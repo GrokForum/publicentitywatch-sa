@@ -86,10 +86,10 @@ PATTERNS = [
         r"|drafting\s+notes?|internal\s+(?:note|dialogue|discussion)s?|pending\s+review|PASS_WITH_CONCERNS"
         r"|CHANGES_REQUESTED|must-fix|RFC-[A-Z0-9]+|CHG-[A-Z0-9]+|TODO|FIXME|sub-?agents?|orchestrator)\b", re.I)),
 ]
-STAGE_WORDS = ["wa" + "ve", "pi" + "lot", "sl" + "ice", "ph" + "ase", "st" + "age"]
+RELEASE_WORDS = ["wa" + "ve", "pi" + "lot", "sl" + "ice", "ph" + "ase", "st" + "age"]
 
 
-def _stage_patterns(words):
+def _release_patterns(words):
     parts = []
     for word in words:
         # Compact form, including a following number. A hyphen before the word is not a split.
@@ -115,19 +115,39 @@ def _stage_patterns(words):
     return parts
 
 
-STAGE_RE = re.compile(r"(?:" + "|".join(_stage_patterns(STAGE_WORDS)) + r")", re.I)
-SABC_STAGE_PATH = re.compile(r"https?://web\.sabc\.co\.za/digital/st" + r"age/", re.I)
+RELEASE_RE = re.compile(r"(?:" + "|".join(_release_patterns(RELEASE_WORDS)) + r")", re.I)
+SABC_RELEASE_PATH = re.compile(r"https?://web\.sabc\.co\.za/digital/st" + r"age/", re.I)
 
 
-def stage_wording(text):
+# The earlier boundary rules still apply: underscores, digits and hyphens are boundaries.
+EARLIER_RELEASE_RE = re.compile(
+    r"(?<![A-Za-z])(?:"
+    + "|".join([w + r"\w*" for w in RELEASE_WORDS] + [r"\s+".join(w) + r"(?![A-Za-z])" for w in RELEASE_WORDS])
+    + r")",
+    re.I,
+)
+
+
+def release_wording(text):
     """True when internal release wording is present, ignoring the publisher path in the SABC annual-report URL."""
-    return bool(STAGE_RE.search(SABC_STAGE_PATH.sub(" ", text)))
+    target = SABC_RELEASE_PATH.sub(" ", text)
+    return bool(RELEASE_RE.search(target) or EARLIER_RELEASE_RE.search(target))
 
 WORD_RE = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*")
 INITIAL_RE = re.compile(r"\b[A-Za-z]\.\s*[A-Za-z][A-Za-z'’-]+")
 LONE_INITIAL_RE = re.compile(r"(?<![A-Za-z0-9.])[A-Za-z]\.")
 DOTLESS_INITIAL_RE = re.compile(r"(?<![A-Za-z0-9.'’\-])[B-HJ-Z](?![A-Za-z0-9.'’\-&])")
 LABEL_BEFORE_INITIAL_RE = re.compile(r"(?i)\b(?:schedule|annexure|annex|appendix|part)\s+$")
+# Dotless single letters in name contexts. A and I are ordinary English words without a dot.
+NAME_CONTEXT_RE = re.compile(
+    r"(?i:\b(?:by|from|with|named|named\s+as|name|names|initial|initials|author|signed|wrote|"
+    r"mr|mrs|ms|miss|mx|dr|prof|adv|person|contact|said|says|wrote|of|to|and|or)\b)"
+    r"[\s:]*[\"'“”‘’«»(]*$"
+)
+CONTEXT_INITIAL_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?P<letter>[B-HJ-Zb-hj-z])(?![A-Za-z0-9])"
+)
+
 PARTICLE_RE = re.compile(r"\b(?:van der|van den|van de|de la|du|de|van)\s+[A-Za-z][A-Za-z'’-]+", re.I)
 LOWER_HONORIFIC_RE = re.compile(r"\b(?:mr|mrs|ms|miss|mx|dr|prof|adv)\.?\s+[a-z][a-z'’-]+")
 
@@ -297,8 +317,8 @@ def scan_text(text, where, banned, vocab=None, holders=(), page_context="", allo
     salt = load_salt()
     if any(term_digest(g, salt) in banned for g in grams):
         add("internal name")
-    if stage_wording(t):
-        add("internal build-stage wording")
+    if release_wording(t):
+        add("internal release-label wording")
 
     if not names:
         return out
@@ -341,6 +361,30 @@ def lone_initial(text):
                 continue
             if m.group(0) == "R" and re.match(r"\s+(?:billion|million|thousand)\b", text[m.end():], re.I):
                 continue
+            return True
+    for m in CONTEXT_INITIAL_RE.finditer(text):
+        before, after = text[:m.start()], text[m.end():]
+        letter = m.group("letter")
+        if LABEL_BEFORE_INITIAL_RE.search(before):
+            continue
+        # Trailing punctuation after an initial, or a following full stop, is handled above too.
+        quoted = bool(before and after) and (
+            (before[-1] in "\"'“‘«" and after[0] in "\"'”’»")
+        )
+        possessive = bool(re.match(r"['’]s(?![A-Za-z])", after)) or after.startswith("'") or after.startswith("’")
+        hyphenated = before.endswith(("-", "‐", "‑", "–")) or after.startswith(("-", "‐", "‑", "–"))
+        if hyphenated and re.match(r"-mail(?![A-Za-z])", after, re.I) and letter in "eE" and not before.endswith("-"):
+            continue
+        contextual = bool(NAME_CONTEXT_RE.search(before))
+        # A lowercase letter standing alone between spaces, or alone as the whole value, is also an initial.
+        standalone = letter.islower() and (not before or before[-1].isspace()) and (
+            not after or after[0].isspace() or after[0] in ",;:!?)\""
+        ) and not (before.endswith("("))
+        if letter.isupper():
+            # Uppercase initials inside single quotes or next to hyphens and apostrophes.
+            if quoted or possessive or hyphenated:
+                return True
+        elif quoted or possessive or hyphenated or contextual or standalone:
             return True
     return False
 
@@ -415,8 +459,8 @@ def iter_served(site, site_repo=False):
         rel = p.relative_to(site)
         if rel.parts[0] in excluded:
             continue
-        if stage_wording(decode(rel.as_posix())):
-            errors.append(f"{rel.as_posix()}: internal build-stage wording in file name")
+        if release_wording(decode(rel.as_posix())):
+            errors.append(f"{rel.as_posix()}: internal release-label wording in file name")
         if p.is_symlink():
             errors.append(f"{rel.as_posix()}: symbolic link (fails closed)")
         elif p.is_file():
@@ -554,7 +598,7 @@ DECORATOR_RE = re.compile(r"(?m)^([ \t]*)@(?=[A-Za-z_])")
 # Only the detector definitions and the tests that exercise those detectors may contain detection examples.
 DETECTOR_EXEMPTIONS = {
     "pipeline/popia_gate.py": {
-        "SHA_RE", "URL_RE", "ZERO_WIDTH", "PATTERNS", "STAGE_RE", "WORD_RE", "INITIAL_RE", "LONE_INITIAL_RE",
+        "SHA_RE", "URL_RE", "ZERO_WIDTH", "PATTERNS", "RELEASE_RE", "WORD_RE", "INITIAL_RE", "LONE_INITIAL_RE",
         "PARTICLE_RE", "LOWER_HONORIFIC_RE", "EMAIL_RE", "HONORIFIC_RE", "CAP_RE",
     },
     "pipeline/site_gate.py": {"INTERNAL_PATTERNS"},
@@ -622,8 +666,8 @@ def check_repo(repo=None):
                 continue
             errors.append(f"{rel}: unreadable file (fails closed)")
             continue
-        if stage_wording(decode(rel)):
-            errors.append(f"{rel}: internal build-stage wording in file name")
+        if release_wording(decode(rel)):
+            errors.append(f"{rel}: internal release-label wording in file name")
         scanned = without_detector_exemptions(rel, text)
         if rel in {"pipeline/public_vocabulary.txt", "pipeline/changes_vocabulary.txt"}:
             # The word lists may contain the ordinary word that also names an internal release label.
@@ -635,8 +679,8 @@ def check_repo(repo=None):
             found = scan_text(scanned, rel, banned, changes_vocab, holders, decode(text))
         else:
             found = []
-            if rel not in {"pipeline/public_vocabulary.txt", "pipeline/changes_vocabulary.txt"} and stage_wording(decode(text)):
-                found.append(f"{rel}: internal build-stage wording")
+            if rel not in {"pipeline/public_vocabulary.txt", "pipeline/changes_vocabulary.txt"} and release_wording(decode(text)):
+                found.append(f"{rel}: internal release-label wording")
             found += scan_text(scanned, rel, banned, None, holders, decode(text))
         errors += found
     return list(dict.fromkeys(errors))

@@ -25,22 +25,22 @@ def spaced(word):
     return " ".join(word)
 
 
-def test_spaced_stage_word_is_caught(tmp_path):
+def test_spaced_release_word_is_caught(tmp_path):
     root = copy_repo(tmp_path)
     (root / "note.md").write_text(spaced(LABEL) + "\n", encoding="utf-8")
-    assert any("build-stage" in e for e in popia_gate.check_repo(root))
+    assert any("release-label" in e for e in popia_gate.check_repo(root))
 
 
-def test_stage_word_in_filename_is_caught(tmp_path):
+def test_release_word_in_filename_is_caught(tmp_path):
     root = copy_repo(tmp_path)
     (root / (LABEL + "-note.md")).write_text("Recorded.\n", encoding="utf-8")
-    assert any("file name" in e and "build-stage" in e for e in popia_gate.check_repo(root))
+    assert any("file name" in e and "release-label" in e for e in popia_gate.check_repo(root))
 
 
-def test_stage_word_in_csv_is_caught(tmp_path):
+def test_release_word_in_csv_is_caught(tmp_path):
     root = copy_repo(tmp_path)
     (root / "notes.csv").write_text("label\n" + LABEL + "\n", encoding="utf-8")
-    assert any("notes.csv" in e and "build-stage" in e for e in popia_gate.check_repo(root))
+    assert any("notes.csv" in e and "release-label" in e for e in popia_gate.check_repo(root))
 
 
 @pytest.mark.parametrize("name", ["banned_terms.sha256", "banned_terms.salt", "public_vocabulary.txt", "changes_vocabulary.txt"])
@@ -201,7 +201,7 @@ def test_schedule_labels_are_not_initials(text):
 
 def test_sabc_source_url_is_not_flagged():
     url = "http://web.sabc.co.za/digital/" + "st" + "age/Corporate/SABC_AR_2025.pdf"
-    assert not popia_gate.stage_wording(url)
+    assert not popia_gate.release_wording(url)
     record = json.loads((ROOT / "data" / "entities" / "schedule-2-sa-broadcasting-corporation-limited.json").read_text(encoding="utf-8"))
     assert record["profile"]["annual_report_url"] == url
     assert popia_gate.check_data() == []
@@ -243,7 +243,7 @@ def test_removed_name_like_words_cannot_return(tmp_path, word):
     assert "fails closed" in result.stdout
 
 
-def _stage_forms():
+def _release_forms():
     word = "st" + "age"
     stem = "wa" + "ve"
     return [
@@ -254,11 +254,11 @@ def _stage_forms():
     ]
 
 
-@pytest.mark.parametrize("text", _stage_forms())
-def test_stage_forms_are_caught(tmp_path, text):
+@pytest.mark.parametrize("text", _release_forms())
+def test_release_forms_are_caught(tmp_path, text):
     root = copy_repo(tmp_path)
     (root / "note.md").write_text(text + "\n", encoding="utf-8")
-    assert any("build-stage" in e for e in popia_gate.check_repo(root))
+    assert any("release-label" in e for e in popia_gate.check_repo(root))
 
 
 def test_shared_privacy_block_only_on_privacy_page(tmp_path):
@@ -276,7 +276,7 @@ def test_shared_privacy_block_only_on_privacy_page(tmp_path):
     assert "only on the privacy page" in result.stdout
 
 
-def test_stage_word_in_served_file_and_folder_names(tmp_path):
+def test_release_word_in_served_file_and_folder_names(tmp_path):
     import build_site
     site = tmp_path / "site"
     build_site.build(site)
@@ -287,3 +287,159 @@ def test_stage_word_in_served_file_and_folder_names(tmp_path):
     errors = popia_gate.check_site(site)
     assert any(LABEL + ".txt" in e and "file name" in e for e in errors)
     assert any(("pi" + "lot") in e and "file name" in e for e in errors)
+
+
+# Earlier boundary rules and the added patterns both apply.
+JOINED_LABELS = [
+    "first-" + ("wa" + "ve"),
+    "first_" + ("wa" + "ve"),
+    ("wa" + "ve") + "_1",
+    "data_" + ("pi" + "lot"),
+    "pre-" + ("pi" + "lot"),
+    ("pi" + "lot") + "_release",
+    "initial_" + ("st" + "age"),
+    "notes-" + ("wa" + "ve") + ".txt",
+    "notes_" + ("wa" + "ve") + ".txt",
+    "first_" + ("wa" + "ve") + "/",
+    "2" + ("wa" + "ve"),
+]
+
+
+@pytest.fixture(scope="module")
+def label_site(tmp_path_factory):
+    import build_site
+    site = tmp_path_factory.mktemp("label") / "site"
+    build_site.build(site)
+    return site
+
+
+@pytest.mark.parametrize("label", JOINED_LABELS)
+def test_joined_release_labels_fail_in_content_files_and_folders(tmp_path, label_site, label):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    content = repo / "note.csv"
+    content.write_text(label + "\n", encoding="utf-8")
+    assert any(e == "note.csv: internal release-label wording" for e in popia_gate.check_repo(repo))
+    content.write_text("Recorded.\n", encoding="utf-8")
+
+    banned, vocab = popia_gate.load_banned(), popia_gate.load_vocab()
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / popia_gate.HOLDERS_FILE).write_bytes((ROOT / "data" / popia_gate.HOLDERS_FILE).read_bytes())
+    (data / "record.json").write_text(json.dumps({"value": label}), encoding="utf-8")
+    assert any(e == "data/record.json: internal release-label wording" for e in popia_gate.check_data(data))
+
+    site = label_site
+    served = site / "note.txt"
+    served.write_text(label + "\n", encoding="utf-8")
+    try:
+        assert any(e == "note.txt: internal release-label wording" for e in popia_gate.check_site(site))
+    finally:
+        served.unlink()
+
+    name = label.rstrip("/")
+    filename = name if name.endswith(".txt") else name + ".txt"
+    for base in (repo, site):
+        target = base / filename
+        target.write_text("Recorded.\n", encoding="utf-8")
+        try:
+            errors = popia_gate.check_repo(repo) if base == repo else popia_gate.check_site(site)
+            assert f"{filename}: internal release-label wording in file name" in errors
+        finally:
+            target.unlink()
+
+        folder = base / name
+        folder.mkdir()
+        (folder / "note.txt").write_text("Recorded.\n", encoding="utf-8")
+        try:
+            errors = popia_gate.check_repo(repo) if base == repo else popia_gate.check_site(site)
+            assert f"{name}/note.txt: internal release-label wording in file name" in errors
+            if base == site:
+                assert f"{name}: internal release-label wording in file name" in errors
+        finally:
+            shutil.rmtree(folder)
+
+
+CONTEXT_INITIALS = [
+    "Signed by j in 2025.",
+    'Signed by "j" in 2025.',
+    "Signed by 'j' in 2025.",
+    "Signed by “j” in 2025.",
+    "Signed by ‘j’ in 2025.",
+    "Signed by (j) in 2025.",
+    "Signed by j- in 2025.",
+    "Signed by j-m in 2025.",
+    "report-j",
+    "j's report",
+    "j’s report",
+    "Signed by J- in 2025.",
+    "Signed by J' in 2025.",
+    "J's report",
+    "'J' reported",
+]
+
+
+def test_context_initials_fail_data_and_served_site(tmp_path, label_site):
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / popia_gate.HOLDERS_FILE).write_bytes((ROOT / "data" / popia_gate.HOLDERS_FILE).read_bytes())
+    page = label_site / "index.html"
+    original = page.read_text(encoding="utf-8")
+    import html
+    try:
+        for text in CONTEXT_INITIALS:
+            (data / "record.json").write_text(json.dumps({"value": text}), encoding="utf-8")
+            assert any("data/record.json: lone initial" in e for e in popia_gate.check_data(data)), text
+            page.write_text(original.replace("</main>", "<p>" + html.escape(text) + "</p></main>", 1), encoding="utf-8")
+            assert any("lone initial" in e for e in popia_gate.check_site(label_site)), text
+    finally:
+        page.write_text(original, encoding="utf-8")
+
+
+@pytest.mark.parametrize("text", [
+    "Schedule A.",
+    "Annexure A",
+    "Annexure B",
+    "(R billion)",
+    "Act No. 5 of 2005",
+    "http://web.sabc.co.za/digital/" + "st" + "age/Corporate/SABC_AR_2025.pdf",
+    "A",
+    "I",
+    "a",
+    "i",
+    "A record",
+    "I reported",
+    "a record",
+    'Signed by "a" in 2025.',
+    "Signed by I in 2025.",
+    "by e-mail",
+    "section 55(2)(b)(i) of the PFMA",
+])
+def test_initial_and_release_label_controls_pass(tmp_path, text):
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / popia_gate.HOLDERS_FILE).write_bytes((ROOT / "data" / popia_gate.HOLDERS_FILE).read_bytes())
+    (data / "record.json").write_text(json.dumps({"value": text}), encoding="utf-8")
+    assert popia_gate.check_data(data) == []
+
+
+def test_excluded_change_record_test_fails_when_scan_is_disabled(tmp_path, monkeypatch):
+    enabled = tmp_path / "enabled"
+    enabled.mkdir()
+    test_site_gate_scans_excluded_change_record(enabled)
+
+    call = "    if site_repo:\n        errors.extend(scan_excluded_changes(site))\n"
+    source = (ROOT / "pipeline" / "site_gate.py").read_text(encoding="utf-8")
+    assert source.count(call) == 1
+
+    # Remove the call from a loaded copy of the site-gate module, as a disabled gate would.
+    import types
+    mutant = types.ModuleType("site_gate")
+    mutant.__file__ = str(ROOT / "pipeline" / "site_gate.py")
+    exec(compile(source.replace(call, "", 1), mutant.__file__, "exec"), mutant.__dict__)
+    disabled = tmp_path / "disabled"
+    disabled.mkdir()
+    with monkeypatch.context() as patch:
+        patch.setitem(globals(), "site_gate", mutant)
+        with pytest.raises(AssertionError):
+            test_site_gate_scans_excluded_change_record(disabled)

@@ -34,12 +34,20 @@ Add a read-only pull-request check, correct the Denel department source page, ti
 - tests/test_chg002.py: tests for the gate, builder, privacy and register-figure changes.
 
 ## Further checks
-- pipeline/popia_gate.py: rejects a standalone initial with or without a full stop, in upper or lower case, including when another word follows. Schedule and annexure labels such as "Schedule A." and "Annexure A" are not treated as initials. The rand amount marker is not treated as an initial. Also catches the release label that was previously omitted, including numbered, spaced and hyphen-split forms, and partial splits. The publisher path in the SABC annual-report URL is not treated as that label. The public vocabulary rejects job, gates, salt, case, banner, reader, ini and success if any of them is added back. Served file and folder names are checked for release labels.
+- pipeline/popia_gate.py: rejects a standalone initial, including when another word follows, as described under Known limits. Schedule and annexure labels such as "Schedule A." and "Annexure A" are not treated as initials. The rand amount marker is not treated as an initial. Also catches the release label that was previously omitted, including numbered, spaced and hyphen-split forms, and partial splits. The publisher path in the SABC annual-report URL is not treated as that label. The public vocabulary rejects job, gates, salt, case, banner, reader, ini and success if any of them is added back. Served file and folder names are checked for release labels.
 - pipeline/site_gate.py: fails if the shared privacy section appears on any page other than the privacy page.
 - pipeline/changes_vocabulary.txt: adds ordinary words used by the further notes in this change record.
 - tests/test_chg002.py: tests for the initial variants and schedule-label controls, the privacy-gate call, the vocabulary denylist, the added release-label forms, the shared section on another page, and release labels in served file and folder names.
 - the standard-change record: uses neutral wording for internal release labels.
 - this change record: records the further checks.
+
+## Restored release-label checks
+- pipeline/popia_gate.py: applies the earlier release-label pattern alongside the current pattern, and applies those earlier boundaries to every release label. Also rejects lowercase dotless initials and quoted, hyphenated and possessive initials. The code names and error messages for this check now use neutral wording.
+- pipeline/site_gate.py: uses the renamed code and error message for the release-label check.
+- tests/test_chg002.py: tests the listed joined release-label forms in content, file names and folder names; tests dotless initials and negative controls; and shows that the test for the excluded change-record scan fails when that scan is turned off.
+- pipeline/changes_vocabulary.txt: adds ordinary words used to describe the restored checks.
+- tests/test_review_fixes.py: uses the renamed error message and test name for the release-label check.
+- this change record: records these checks and the known limits for initials.
 
 ## Declared scope: site repository
 - this change record: declares the site repository scope.
@@ -56,8 +64,11 @@ COMMERCIAL.md is served: the publishing configuration does not exclude it, and t
 The SABC annual report link stays on HTTP. On 29 December 2026 the HTTP address returned the PDF, and the HTTPS address failed during the TLS handshake, so HTTPS did not serve the same document.
 
 ## Known limits
-- The privacy gate can miss a personal name that is also an ordinary approved word. A lone one-letter initial followed by a full stop is now rejected.
-- Release labels are caught when written as one word, with a number, with spaces between letters, with hyphens between letters, or as a partial split such as two letters, a space and the rest.
+- The privacy gate can miss a personal name that is also an ordinary approved word. A lone one-letter initial followed by a full stop is rejected.
+- Dotless uppercase initials other than "A" and "I" are rejected, except for schedule and annexure labels, the rand amount marker and the compound words for electronic mail.
+- Dotless lowercase single letters other than "a" and "i" are rejected when they stand alone, after words such as "by" and "from", or when quoted, hyphenated or possessive. Other uses, such as a letter in a legal paragraph reference, may pass.
+- Single "A", "I", "a" and "i" without a full stop are allowed, because they are ordinary English words. The gate therefore cannot catch one of these four letters when it is used as a dotless personal initial.
+- Release labels are caught when written as one word, with a number, with spaces between letters, with hyphens between letters, or as a partial split such as two letters, a space and the rest. The earlier pattern also applies, so release labels preceded by an underscore, a digit or a hyphen, or followed by an underscore, are caught in content, file names and folder names.
 - The site repository check pins the data repository to one commit. A follow-up switches that pin to the data repository main branch after the data pull request is merged.
 - The required status check is not added to the main-branch ruleset in this change. It is added after the check has run on main.
 - Five local file-path values remain in earlier history, under the named exception in the named exception record.

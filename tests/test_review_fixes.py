@@ -79,24 +79,24 @@ def test_name_forms_fail_site_check(site, fragment):
 
 
 @pytest.mark.parametrize("word", ["wa" + "ve", "Wa" + "ve 1", "pi" + "lot", "sl" + "ice", "ph" + "ase", "wa" + "ve1"])
-def test_stage_words_fail_site_data_and_repo(site, tmp_path, word):
+def test_release_words_fail_site_data_and_repo(site, tmp_path, word):
     p = site / "index.html"
     t = p.read_text(encoding="utf-8")
     p.write_text(t.replace("</main>", "<p>" + word + "</p></main>", 1), encoding="utf-8")
-    assert any("build-stage" in e for e in popia_gate.check_site(site))
+    assert any("release-label" in e for e in popia_gate.check_site(site))
 
     root = copy_repo(tmp_path)
     put_data_value(root, word)
-    assert any("build-stage" in e for e in popia_gate.check_data(root / "data"))
+    assert any("release-label" in e for e in popia_gate.check_data(root / "data"))
     note = root / "STATUS.md"
     note.write_text(word + "\n", encoding="utf-8")
-    assert any("build-stage" in e for e in popia_gate.check_repo(root))
+    assert any("release-label" in e for e in popia_gate.check_repo(root))
     shutil.copyfile(ROOT / "data" / "entities" / "schedule-2-eskom.json", root / "data" / "entities" / "schedule-2-eskom.json")
     changes = root / "changes"
     changes.mkdir()
     (changes / "note.md").write_text(word + chr(10), encoding="utf-8")
     note.write_text("Recorded." + chr(10), encoding="utf-8")
-    assert any(e.startswith("changes/note.md:") and "build-stage" in e for e in popia_gate.check_repo(root))
+    assert any(e.startswith("changes/note.md:") and "release-label" in e for e in popia_gate.check_repo(root))
     (changes / "note.md").write_text("Recorded." + chr(10), encoding="utf-8")
     assert popia_gate.check_repo(root) == []
 
