@@ -81,13 +81,29 @@ def test_yaml_register_matches_entity_records():
     entries = []
     current = None
     header = {}
+    note = None
+    in_notes = False
     for line in (ROOT / "data" / "entities.yaml").read_text(encoding="utf-8").splitlines():
         if line.startswith("  - id: "):
             current = {"id": json.loads(line.split(":", 1)[1].strip())}
             entries.append(current)
-        elif current is not None and line.startswith("    ") and not line.startswith("      "):
+            note = None
+            in_notes = False
+        elif current is not None and line.startswith("      - "):
+            in_notes = True
+            note = {}
+            current.setdefault("status_notes", []).append(note)
+            key, _, value = line.strip()[2:].partition(":")
+            note[key.strip()] = json.loads(value.strip())
+        elif current is not None and in_notes and line.startswith("        "):
             key, _, value = line.strip().partition(":")
-            if value.strip():
+            note[key] = json.loads(value.strip())
+        elif current is not None and line.startswith("    ") and not line.startswith("      "):
+            in_notes = False
+            key, _, value = line.strip().partition(":")
+            if value.strip() == "[]" and key == "status_notes":
+                current[key] = []
+            elif value.strip():
                 current[key] = json.loads(value.strip())
         elif current is None:
             key, sep, value = line.strip().partition(":")
@@ -106,6 +122,11 @@ def test_yaml_register_matches_entity_records():
         assert e["latest_annual_report_url"] == (p["annual_report_url"] or "not found")
         assert e["latest_annual_report_note"] == (p.get("annual_report_note") or "not found")
         assert e["audit_outcomes_2024_25"] == [a["opinion"] for a in d["audit_outcomes"] if a.get("fy") == "2024-25"]
+        assert e["official_website"] == (p.get("website") or "not found")
+        assert e["acronym"] == p["short_name"]
+        assert e.get("website_archive_url") == p.get("website_archive_url")
+        assert e.get("website_archive_note") == p.get("website_archive_note")
+        assert e["status_notes"] == d.get("status_notes")
     assert int(header["shareholder_or_executive_department"]) == sum(bool(d["profile"]["parent_department"]) for d in records.values())
     assert int(header["latest_annual_report_url"]) == sum(bool(d["profile"]["annual_report_url"]) for d in records.values())
     assert int(header["audit_outcomes_2024_25"]) == sum(bool(e["audit_outcomes_2024_25"]) for e in entries)

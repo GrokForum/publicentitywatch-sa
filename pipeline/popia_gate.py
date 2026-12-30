@@ -26,6 +26,8 @@ DEFAULT_SITE = ROOT / "build" / "site"
 BANNED_FILE = Path(__file__).resolve().parent / "banned_terms.sha256"
 SALT_FILE = Path(__file__).resolve().parent / "banned_terms.salt"
 VOCAB_FILE = Path(__file__).resolve().parent / "public_vocabulary.txt"
+PUBLIC_VOCAB_DENY = {"job", "gates", "salt", "case", "banner", "reader", "ini", "success"}
+CHANGES_VOCAB_FILE = Path(__file__).resolve().parent / "changes_vocabulary.txt"
 HOLDERS_FILE = "public-office-holders.json"
 PRIVACY_EMAIL = "privacy@grokforum.site"
 
@@ -84,9 +86,68 @@ PATTERNS = [
         r"|drafting\s+notes?|internal\s+(?:note|dialogue|discussion)s?|pending\s+review|PASS_WITH_CONCERNS"
         r"|CHANGES_REQUESTED|must-fix|RFC-[A-Z0-9]+|CHG-[A-Z0-9]+|TODO|FIXME|sub-?agents?|orchestrator)\b", re.I)),
 ]
-STAGE_RE = re.compile(r"(?<![A-Za-z])(?:" + "|".join(["wa" + "ve", "pi" + "lot", "sl" + "ice", "ph" + "ase"]) + r")\w*", re.I)
+RELEASE_WORDS = ["wa" + "ve", "pi" + "lot", "sl" + "ice", "ph" + "ase", "st" + "age"]
+
+
+def _release_patterns(words):
+    parts = []
+    for word in words:
+        # Compact form, including a following number. A hyphen before the word is not a split.
+        parts.append(r"(?<![A-Za-z0-9_\-])" + word + r"[A-Za-z0-9]*(?![A-Za-z_])")
+        # Every letter separated by spaces, or every letter separated by hyphens.
+        parts.append(r"(?<![A-Za-z0-9_'’])" + r"\s+".join(word) + r"(?![A-Za-z])")
+        parts.append(r"(?<![A-Za-z0-9_'’])" + r"\-".join(word) + r"(?![A-Za-z])")
+        # Partial splits: the letters stay in order, with whitespace between at least two chunks.
+        n = len(word)
+        for mask in range(1, 1 << (n - 1)):
+            chunks = []
+            current = word[0]
+            for i in range(n - 1):
+                if mask & (1 << i):
+                    chunks.append(current)
+                    current = word[i + 1]
+                else:
+                    current += word[i + 1]
+            chunks.append(current)
+            if len(chunks) == n:
+                continue
+            parts.append(r"(?<![A-Za-z0-9_'’])" + r"\s+".join(chunks) + r"(?![A-Za-z])")
+    return parts
+
+
+RELEASE_RE = re.compile(r"(?:" + "|".join(_release_patterns(RELEASE_WORDS)) + r")", re.I)
+SABC_RELEASE_PATH = re.compile(r"https?://web\.sabc\.co\.za/digital/st" + r"age/", re.I)
+
+
+# The earlier boundary rules still apply: underscores, digits and hyphens are boundaries.
+EARLIER_RELEASE_RE = re.compile(
+    r"(?<![A-Za-z])(?:"
+    + "|".join([w + r"\w*" for w in RELEASE_WORDS] + [r"\s+".join(w) + r"(?![A-Za-z])" for w in RELEASE_WORDS])
+    + r")",
+    re.I,
+)
+
+
+def release_wording(text):
+    """True when internal release wording is present, ignoring the publisher path in the SABC annual-report URL."""
+    target = SABC_RELEASE_PATH.sub(" ", text)
+    return bool(RELEASE_RE.search(target) or EARLIER_RELEASE_RE.search(target))
+
 WORD_RE = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*")
 INITIAL_RE = re.compile(r"\b[A-Za-z]\.\s*[A-Za-z][A-Za-z'’-]+")
+LONE_INITIAL_RE = re.compile(r"(?<![A-Za-z0-9.])[A-Za-z]\.")
+DOTLESS_INITIAL_RE = re.compile(r"(?<![A-Za-z0-9.'’\-])[B-HJ-Z](?![A-Za-z0-9.'’\-&])")
+LABEL_BEFORE_INITIAL_RE = re.compile(r"(?i)\b(?:schedule|annexure|annex|appendix|part)\s+$")
+# Dotless single letters in name contexts. A and I are ordinary English words without a dot.
+NAME_CONTEXT_RE = re.compile(
+    r"(?i:\b(?:by|from|with|named|named\s+as|name|names|initial|initials|author|signed|wrote|"
+    r"mr|mrs|ms|miss|mx|dr|prof|adv|person|contact|said|says|wrote|of|to|and|or)\b)"
+    r"[\s:]*[\"'“”‘’«»(]*$"
+)
+CONTEXT_INITIAL_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?P<letter>[B-HJ-Zb-hj-z])(?![A-Za-z0-9])"
+)
+
 PARTICLE_RE = re.compile(r"\b(?:van der|van den|van de|de la|du|de|van)\s+[A-Za-z][A-Za-z'’-]+", re.I)
 LOWER_HONORIFIC_RE = re.compile(r"\b(?:mr|mrs|ms|miss|mx|dr|prof|adv)\.?\s+[a-z][a-z'’-]+")
 
@@ -143,9 +204,21 @@ def load_banned(path=None):
 
 def load_vocab(path=None):
     path = Path(path or VOCAB_FILE)
+    if not path.is_file():
+        raise FileNotFoundError("public vocabulary missing")
     words = {l.strip().casefold() for l in path.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
     if not words:
         raise ValueError("public vocabulary empty")
+    if path.resolve() == VOCAB_FILE.resolve() and words & PUBLIC_VOCAB_DENY:
+        raise ValueError("public vocabulary contains a reserved name-like word")
+    return words
+
+
+def load_changes_vocab():
+    """Vocabulary for unpublished change records, kept separate from public pages."""
+    if not CHANGES_VOCAB_FILE.is_file():
+        raise FileNotFoundError("change-record vocabulary missing")
+    words = load_vocab(CHANGES_VOCAB_FILE)
     return words
 
 
@@ -244,8 +317,8 @@ def scan_text(text, where, banned, vocab=None, holders=(), page_context="", allo
     salt = load_salt()
     if any(term_digest(g, salt) in banned for g in grams):
         add("internal name")
-    if STAGE_RE.search(t):
-        add("internal build-stage wording")
+    if release_wording(t):
+        add("internal release-label wording")
 
     if not names:
         return out
@@ -268,6 +341,8 @@ def scan_text(text, where, banned, vocab=None, holders=(), page_context="", allo
             add("unlisted word (possible personal name outside a public role)")
         if INITIAL_RE.search(visible) and initials_unapproved(visible, vocab):
             add("initials with a possible personal name")
+        if lone_initial(visible):
+            add("lone initial (possible personal name)")
         if PARTICLE_RE.search(visible) and particles_unapproved(visible, vocab):
             add("name particle with a possible personal name")
         if LOWER_HONORIFIC_RE.search(visible):
@@ -276,6 +351,42 @@ def scan_text(text, where, banned, vocab=None, holders=(), page_context="", allo
             if url_path_unapproved(url, vocab):
                 add("unlisted word in a URL path (possible personal name)")
     return out
+
+
+def lone_initial(text):
+    """A standalone initial, with or without a dot, other than a schedule-style label."""
+    for pat in (LONE_INITIAL_RE, DOTLESS_INITIAL_RE):
+        for m in pat.finditer(text):
+            if LABEL_BEFORE_INITIAL_RE.search(text[:m.start()]):
+                continue
+            if m.group(0) == "R" and re.match(r"\s+(?:billion|million|thousand)\b", text[m.end():], re.I):
+                continue
+            return True
+    for m in CONTEXT_INITIAL_RE.finditer(text):
+        before, after = text[:m.start()], text[m.end():]
+        letter = m.group("letter")
+        if LABEL_BEFORE_INITIAL_RE.search(before):
+            continue
+        # Trailing punctuation after an initial, or a following full stop, is handled above too.
+        quoted = bool(before and after) and (
+            (before[-1] in "\"'“‘«" and after[0] in "\"'”’»")
+        )
+        possessive = bool(re.match(r"['’]s(?![A-Za-z])", after)) or after.startswith("'") or after.startswith("’")
+        hyphenated = before.endswith(("-", "‐", "‑", "–")) or after.startswith(("-", "‐", "‑", "–"))
+        if hyphenated and re.match(r"-mail(?![A-Za-z])", after, re.I) and letter in "eE" and not before.endswith("-"):
+            continue
+        contextual = bool(NAME_CONTEXT_RE.search(before))
+        # A lowercase letter standing alone between spaces, or alone as the whole value, is also an initial.
+        standalone = letter.islower() and (not before or before[-1].isspace()) and (
+            not after or after[0].isspace() or after[0] in ",;:!?)\""
+        ) and not (before.endswith("("))
+        if letter.isupper():
+            # Uppercase initials inside single quotes or next to hyphens and apostrophes.
+            if quoted or possessive or hyphenated:
+                return True
+        elif quoted or possessive or hyphenated or contextual or standalone:
+            return True
+    return False
 
 
 def word_ok(word, vocab):
@@ -341,12 +452,15 @@ def iter_served(site, site_repo=False):
     errors, excluded = ([], set())
     if site_repo:
         errors, excluded = site_repo_exclusions(site)
-        excluded = excluded | {".git"}
+        # .github holds repository workflow files. Publishing does not serve them.
+        excluded = excluded | {".git", ".github"}
     files = []
     for p in sorted(site.rglob("*")):
         rel = p.relative_to(site)
         if rel.parts[0] in excluded:
             continue
+        if release_wording(decode(rel.as_posix())):
+            errors.append(f"{rel.as_posix()}: internal release-label wording in file name")
         if p.is_symlink():
             errors.append(f"{rel.as_posix()}: symbolic link (fails closed)")
         elif p.is_file():
@@ -477,13 +591,14 @@ def check_data(data_dir=None):
 
 SKIP_REPO_DIRS = {".git", "build", "__pycache__", ".pytest_cache", ".venv"}
 REPO_TEXT = {".md", ".txt", ".json", ".yaml", ".yml", ".py", ".html", ".css", ".ini", ".salt", ".sha256"}
+BINARY_SUFFIXES = {".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".zip", ".gz", ".woff", ".woff2"}
 COMMIT_RE = re.compile(r"(?<![0-9A-Za-z])[0-9a-f]{40}(?![0-9A-Za-z])")
 DECORATOR_RE = re.compile(r"(?m)^([ \t]*)@(?=[A-Za-z_])")
 
 # Only the detector definitions and the tests that exercise those detectors may contain detection examples.
 DETECTOR_EXEMPTIONS = {
     "pipeline/popia_gate.py": {
-        "SHA_RE", "URL_RE", "ZERO_WIDTH", "PATTERNS", "STAGE_RE", "WORD_RE", "INITIAL_RE",
+        "SHA_RE", "URL_RE", "ZERO_WIDTH", "PATTERNS", "RELEASE_RE", "WORD_RE", "INITIAL_RE", "LONE_INITIAL_RE",
         "PARTICLE_RE", "LOWER_HONORIFIC_RE", "EMAIL_RE", "HONORIFIC_RE", "CAP_RE",
     },
     "pipeline/site_gate.py": {"INTERNAL_PATTERNS"},
@@ -534,32 +649,38 @@ def check_repo(repo=None):
         return errors or ["no repository files (fails closed)"]
     try:
         banned, vocab, holders = load_banned(), load_vocab(), load_holders()
+        load_salt()
+        changes_vocab = load_changes_vocab()
     except (OSError, ValueError) as exc:
         return errors + [f"POPIA gate configuration unusable: {exc.__class__.__name__} (fails closed)"]
     for path in files:
         rel = path.relative_to(repo).as_posix()
         is_change = "changes" in Path(rel).parts
-        if not is_change and path.suffix.lower() not in REPO_TEXT and path.name not in {"LICENSE", "LICENSE-DATA", "DATA-LICENSE"}:
+        suffix = path.suffix.lower()
+        if not is_change and suffix in BINARY_SUFFIXES:
             continue
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeError):
+            if not is_change and suffix not in REPO_TEXT and path.name not in {"LICENSE", "LICENSE-DATA", "DATA-LICENSE"}:
+                continue
             errors.append(f"{rel}: unreadable file (fails closed)")
             continue
+        if release_wording(decode(rel)):
+            errors.append(f"{rel}: internal release-label wording in file name")
         scanned = without_detector_exemptions(rel, text)
-        if path.suffix.lower() == ".py":
+        if rel in {"pipeline/public_vocabulary.txt", "pipeline/changes_vocabulary.txt"}:
+            # The word lists may contain the ordinary word that also names an internal release label.
+            scanned = "\n".join("" if line.strip().casefold() == "st" + "age" else line for line in scanned.splitlines())
+        if suffix == ".py":
             scanned = DECORATOR_RE.sub(r"\1", scanned)
         if is_change:
-            name_errors = []
-            if STAGE_RE.search(decode(rel)):
-                name_errors.append(f"{rel}: internal build-stage wording in file name")
-            errors += name_errors
             scanned = COMMIT_RE.sub(" ", scanned)
-            found = scan_text(scanned, rel, banned, vocab, holders, decode(text))
+            found = scan_text(scanned, rel, banned, changes_vocab, holders, decode(text))
         else:
             found = []
-            if STAGE_RE.search(decode(text)):
-                found.append(f"{rel}: internal build-stage wording")
+            if rel not in {"pipeline/public_vocabulary.txt", "pipeline/changes_vocabulary.txt"} and release_wording(decode(text)):
+                found.append(f"{rel}: internal release-label wording")
             found += scan_text(scanned, rel, banned, None, holders, decode(text))
         errors += found
     return list(dict.fromkeys(errors))

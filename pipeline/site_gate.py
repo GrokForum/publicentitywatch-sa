@@ -94,6 +94,82 @@ class Page(HTMLParser):
             self.buf.append(data)
 
 
+
+def scan_excluded_changes(site):
+    """Scan change records that publishing excludes, without treating them as served pages."""
+    site = Path(site)
+    changes = site / "changes"
+    if not changes.exists():
+        return []
+    errors = []
+    try:
+        banned = popia_gate.load_banned()
+        vocab = popia_gate.load_changes_vocab()
+        holders = popia_gate.load_holders()
+        popia_gate.load_salt()
+    except (OSError, ValueError) as exc:
+        return [f"POPIA gate configuration unusable: {exc.__class__.__name__} (fails closed)"]
+    for path in sorted(changes.rglob("*")):
+        rel = path.relative_to(site).as_posix()
+        if path.is_symlink():
+            errors.append(f"{rel}: symbolic link (fails closed)")
+            continue
+        if not path.is_file():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            errors.append(f"{rel}: unreadable file (fails closed)")
+            continue
+        if popia_gate.release_wording(popia_gate.decode(rel)):
+            errors.append(f"{rel}: internal release-label wording in file name")
+        scanned = popia_gate.COMMIT_RE.sub(" ", text)
+        errors.extend(popia_gate.scan_text(scanned, rel, banned, vocab, holders, popia_gate.decode(text)))
+        for pat in INTERNAL_PATTERNS:
+            if pat.search(text):
+                errors.append(f"{rel}: internal path or process wording present")
+    return errors
+
+
+
+SHARED_PRIVACY_PATH = ROOT / "shared" / "watch-privacy-shared-section.html"
+SHARED_PRIVACY_SHA256 = "53ed3da8555d18ea0f6153fb1f8546fcf74399561517f2995045c2c502a0896b"
+
+
+def check_privacy_page(site):
+    import hashlib
+    errors = []
+    if not SHARED_PRIVACY_PATH.is_file():
+        return ["shared/watch-privacy-shared-section.html: missing (fails closed)"]
+    raw = SHARED_PRIVACY_PATH.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != SHARED_PRIVACY_SHA256:
+        errors.append("shared/watch-privacy-shared-section.html: sha256 mismatch")
+    page = Path(site) / "privacy" / "index.html"
+    if not page.is_file():
+        return errors + ["privacy/index.html: missing"]
+    text = page.read_text(encoding="utf-8")
+    shared = raw.decode("utf-8")
+    if text.count(shared) != 1:
+        errors.append("privacy/index.html: shared privacy section missing or changed")
+    about = '<section id="about-this-site">'
+    if about not in text:
+        errors.append("privacy/index.html: About this site section missing")
+    elif shared in text and text.index(shared) > text.index(about):
+        errors.append("privacy/index.html: About this site must follow the shared privacy section")
+    for other in sorted(Path(site).rglob("*.html")):
+        rel = other.relative_to(site).as_posix()
+        if rel == "privacy/index.html":
+            continue
+        try:
+            other_text = other.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            errors.append(f"{rel}: unreadable file (fails closed)")
+            continue
+        if shared in other_text:
+            errors.append(f"{rel}: shared privacy section must appear only on the privacy page")
+    return errors
+
+
 def check(site, site_repo=False):
     site = Path(site)
     errors = []
@@ -137,6 +213,8 @@ def check(site, site_repo=False):
     except (OSError, ValueError):
         errors.append("manifest.json: missing or invalid JSON")
     errors.extend(popia_gate.check_site(site, site_repo=site_repo))
+    if site_repo:
+        errors.extend(scan_excluded_changes(site))
     robots = site / "robots.txt"
     if not robots.is_file():
         errors.append("robots.txt missing")
@@ -144,6 +222,7 @@ def check(site, site_repo=False):
         lines = [l.strip() for l in robots.read_text(encoding="utf-8").splitlines() if l.strip()]
         if lines != ["User-agent: *", "Disallow: /"]:
             errors.append("robots.txt must contain exactly User-agent: * and Disallow: /")
+    errors.extend(check_privacy_page(site))
     html_files = [f for f in sorted(site.rglob("*.html")) if f.relative_to(site).parts[0] not in excluded]
     if not html_files:
         errors.append("no HTML pages")

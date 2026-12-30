@@ -202,7 +202,8 @@ def generate():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Build data/entities.yaml and the entity JSON skeletons from the PFMA schedule text.")
+        description="Build data/entities.yaml and the entity JSON skeletons from the PFMA schedule text.",
+        allow_abbrev=False)
     parser.add_argument(
         "--force-overwrite-curated",
         action="store_true",
