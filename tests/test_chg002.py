@@ -84,16 +84,15 @@ def test_job_gates_fails_on_public_page(tmp_path):
 
 
 def test_site_gate_scans_excluded_change_record(tmp_path):
-    repo = copy_repo(tmp_path)
     site = tmp_path / "site-repo"
     shutil.copytree(ROOT / "build" / "site", site)
-    for name in ("LICENSE", "DATA-LICENSE", "README.md", "_config.yml", "COMMERCIAL.md"):
-        source = ROOT.parent / "publicentitywatch-site" / name
-        if source.exists():
-            shutil.copyfile(source, site / name)
+    (site / "_config.yml").write_text(popia_gate.SITE_CONFIG, encoding="utf-8")
+    for name, source in popia_gate.LICENCES.items():
+        shutil.copyfile(ROOT / source, site / name)
+    assert site_gate.check(site, site_repo=True) == []
     (site / "changes").mkdir()
     (site / "changes" / "note.md").write_text(LABEL + "\n", encoding="utf-8")
-    assert any("changes/note.md" in e for e in site_gate.check(site, site_repo=True))
+    assert "changes/note.md: internal release-label wording" in site_gate.check(site, site_repo=True)
 
 
 def test_force_abbreviation_is_rejected(tmp_path):
