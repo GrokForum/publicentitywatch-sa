@@ -358,6 +358,13 @@ def sync_site_repo(built, site_repo):
     site_repo = Path(site_repo)
     if not built.is_dir() or not site_repo.is_dir():
         raise SystemExit("built site or site repository missing")
+    for required in (".github/CODEOWNERS", ".github/workflows/pr-check.yml"):
+        if not (site_repo / required).is_file() or (site_repo / required).is_symlink():
+            raise SystemExit(f"{required} missing from the site repository")
+    for root in (built, site_repo):
+        for path in root.rglob("*"):
+            if path.is_symlink():
+                raise SystemExit("symbolic link in the built site or site repository")
     generated = set()
     for src in sorted(built.rglob("*")):
         if not src.is_file():
@@ -377,9 +384,6 @@ def sync_site_repo(built, site_repo):
             continue
         if rel.as_posix() not in generated and dest.suffix.lower() in {".html", ".css", ".txt", ".json", ".xml"}:
             dest.unlink()
-    for required in (".github/CODEOWNERS", ".github/workflows/pr-check.yml"):
-        if not (site_repo / required).is_file():
-            raise SystemExit(f"{required} missing from the site repository after sync")
     return len(generated)
 
 def main(argv=None):

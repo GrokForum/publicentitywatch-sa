@@ -127,3 +127,101 @@ def test_sync_keeps_repository_workflow_files(tmp_path):
     assert (site / ".github" / "workflows" / "pr-check.yml").read_text(encoding="utf-8") == "name: check\n"
     assert (site / "404.html").is_file()
     assert (site / "README.md").is_file()
+
+
+PERSONAL_VALUES = {
+    "identity": ("800101" + "5009087", "identity-number pattern"),
+    "phone": ("082" + "5550199", "phone-number pattern"),
+    "account": ("12345" + "67890", "account-number pattern"),
+    "email": ("dead" + "beef" + "@" + "example.org", "email address"),
+}
+
+
+@pytest.mark.parametrize("where", [
+    "README.md",
+    "STATUS.md",
+    "docs/SCHEDULE-DIFFERENCES.md",
+    "data/privacy-rules.txt",
+    "shared/watch-privacy-shared-section.html",
+])
+@pytest.mark.parametrize("kind", sorted(PERSONAL_VALUES))
+def test_repo_check_rejects_personal_data_in_ordinary_files(tmp_path, where, kind):
+    root = tmp_path / "repo"
+    shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns(".git", "build", "__pycache__", ".pytest_cache"))
+    value, expected = PERSONAL_VALUES[kind]
+    path = root / where
+    path.write_text(path.read_text(encoding="utf-8") + "\n" + value + "\n", encoding="utf-8")
+    errors = popia_gate.check_repo(root)
+    assert any(e.startswith(where + ":") and expected in e for e in errors), errors
+
+
+def test_site_gate_internal_wording_pattern_matches():
+    pattern = site_gate.INTERNAL_PATTERNS[-1]
+    assert "\x08" not in pattern.pattern
+    assert pattern.pattern.endswith(r"\b")
+    for phrase in (
+        "revie" + "wer",
+        "revie" + "w ch" + "atter",
+        "drafting " + "note",
+    ):
+        assert pattern.search(phrase), phrase
+
+
+def test_register_refuses_pdf_that_does_not_match_pinned_hash(tmp_path):
+    root = tmp_path / "repo"
+    shutil.copytree(ROOT / "data", root / "data")
+    shutil.copytree(ROOT / "pipeline", root / "pipeline", ignore=shutil.ignore_patterns("__pycache__"))
+    bad = tmp_path / "other.pdf"
+    bad.write_bytes(b"%PDF-1.4 not the pinned schedule")
+    before = {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+    result = subprocess.run(
+        [sys.executable, str(root / "pipeline" / "build_register.py"), "--force-overwrite-curated", "--pdf", str(bad)],
+        cwd=root, capture_output=True, text=True,
+    )
+    assert result.returncode != 0
+    assert "does not match the pinned SHA-256" in result.stderr
+    after = {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+    assert after == before
+
+
+def test_sync_does_not_replace_github_files_from_built_output(tmp_path):
+    built = tmp_path / "built"
+    build_site.build(built)
+    (built / ".github" / "workflows").mkdir(parents=True)
+    (built / ".github" / "CODEOWNERS").write_text("generated\n", encoding="utf-8")
+    (built / ".github" / "workflows" / "pr-check.yml").write_text("generated\n", encoding="utf-8")
+    site = tmp_path / "site-repo"
+    (site / ".github" / "workflows").mkdir(parents=True)
+    (site / ".github" / "CODEOWNERS").write_text("/.github/ @GrokForum\n", encoding="utf-8")
+    (site / ".github" / "workflows" / "pr-check.yml").write_text("name: check\n", encoding="utf-8")
+    build_site.sync_site_repo(built, site)
+    assert (site / ".github" / "CODEOWNERS").read_text(encoding="utf-8") == "/.github/ @GrokForum\n"
+    assert (site / ".github" / "workflows" / "pr-check.yml").read_text(encoding="utf-8") == "name: check\n"
+
+
+def test_sync_rejects_symlink_before_changing_destination(tmp_path):
+    built = tmp_path / "built"
+    build_site.build(built)
+    (built / "link.html").symlink_to(built / "index.html")
+    site = tmp_path / "site-repo"
+    (site / ".github" / "workflows").mkdir(parents=True)
+    (site / ".github" / "CODEOWNERS").write_text("/.github/ @GrokForum\n", encoding="utf-8")
+    (site / ".github" / "workflows" / "pr-check.yml").write_text("name: check\n", encoding="utf-8")
+    marker = site / "index.html"
+    marker.write_text("before\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        build_site.sync_site_repo(built, site)
+    assert marker.read_text(encoding="utf-8") == "before\n"
+
+
+def test_sync_checks_required_github_files_before_changing_destination(tmp_path):
+    built = tmp_path / "built"
+    build_site.build(built)
+    site = tmp_path / "site-repo"
+    site.mkdir()
+    marker = site / "index.html"
+    marker.write_text("before\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        build_site.sync_site_repo(built, site)
+    assert marker.read_text(encoding="utf-8") == "before\n"
+    assert not (site / "404.html").exists()

@@ -716,7 +716,6 @@ def without_detector_exemptions(rel, text):
 
 
 
-HEX_DIGEST_RE = re.compile(r"(?<![0-9A-Za-z])[0-9a-f]{7,64}(?![0-9A-Za-z])")
 ORDINARY_REPO_SUFFIXES = {".md", ".txt", ".html", ".yaml", ".yml", ".json", ".css"}
 ORDINARY_REPO_SKIP = {
     "pipeline/public_vocabulary.txt",
@@ -798,14 +797,18 @@ def check_repo(repo=None):
                 found.append(f"{rel}: internal release-label wording")
             ordinary = ordinary_repo_file(rel)
             if ordinary:
+                # Personal-data and internal-content checks use the original text.
+                found += scan_text(scanned, rel, banned, None, holders, decode(text), names=False)
+                # Only full commit identifiers and SHA-256 digests are left out, and only for vocabulary checks.
                 checked = COMMIT_RE.sub(" ", scanned)
-                checked = HEX_DIGEST_RE.sub(" ", checked)
+                checked = SHA_RE.sub(" ", checked)
                 if rel.startswith("data/") or rel.startswith("shared/"):
-                    found += scan_text(checked, rel, banned, None, holders, decode(text))
+                    vocab_for_file = None
                 elif suffix in {".html", ".css", ".json"} or rel == "robots.txt":
-                    found += scan_text(checked, rel, banned, vocab, holders, decode(text))
+                    vocab_for_file = vocab
                 else:
-                    found += scan_text(checked, rel, banned, repo_vocab, holders, decode(text))
+                    vocab_for_file = repo_vocab
+                found += scan_text(checked, rel, banned, vocab_for_file, holders, decode(text))
             else:
                 found += scan_text(scanned, rel, banned, None, holders, decode(text))
         errors += found
